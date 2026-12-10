@@ -1,0 +1,32 @@
+{
+  "sut_name": "calculator",
+  "suite_label": "v1_cov_code_spec",
+  "syntax_valid": true,
+  "total_tests": 33,
+  "passed_on_buggy": 33,
+  "failed_on_buggy": 0,
+  "error_count": 0,
+  "executable_rate": 100.0,
+  "statement_coverage": 99.42,
+  "branch_coverage": 98.57,
+  "mutation_score": 85.33,
+  "mutants_killed": 64,
+  "mutants_total": 75,
+  "detected_bug_ids": [],
+  "total_known_bugs": 5,
+  "bug_recall": 0.0,
+  "tp_test_count": 0,
+  "fp_test_count": 0,
+  "whitewashed_test_count": 1,
+  "tn_test_count": 32,
+  "tp_details": [],
+  "fp_nodes": [],
+  "whitewashed_nodes": [
+    "test_eval.py::test_input_operator_new_calculation"
+  ],
+  "rounds_executed": 4,
+  "termination_reason": "coverage_target_reached",
+  "total_tokens": 100779,
+  "total_elapsed_sec": 297.81,
+  "quarantined_count": 0
+}

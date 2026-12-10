@@ -1,0 +1,113 @@
+{
+  "sut_name": "next_date",
+  "suite_label": "v2_specmut_code_spec",
+  "syntax_valid": true,
+  "total_tests": 83,
+  "passed_on_buggy": 70,
+  "failed_on_buggy": 13,
+  "error_count": 0,
+  "executable_rate": 100.0,
+  "statement_coverage": 100.0,
+  "branch_coverage": 100.0,
+  "mutation_score": 92.54,
+  "mutants_killed": 62,
+  "mutants_total": 67,
+  "detected_bug_ids": [
+    "ND-B1",
+    "ND-B2",
+    "ND-B3"
+  ],
+  "total_known_bugs": 3,
+  "bug_recall": 100.0,
+  "tp_test_count": 13,
+  "fp_test_count": 0,
+  "whitewashed_test_count": 0,
+  "tn_test_count": 70,
+  "tp_details": [
+    {
+      "nodeid": "test_eval.py::test_1582_10_05_is_invalid",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_1582_10_06_is_invalid",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_1582_10_10_is_invalid",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_1582_10_14_is_invalid",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_days_in_month_february_century_leap_2000",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_is_leap_year_1600_divisible_by_400",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_is_leap_year_2000_divisible_by_400",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_is_leap_year_2400_divisible_by_400",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_century_leap_1600_feb_28_to_feb_29",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_century_leap_2000_feb_28_to_feb_29",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_century_leap_2000_feb_29_to_mar_01",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_century_leap_2400_feb_28_to_feb_29",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_maximum_date_5000_12_31",
+      "attributed_bugs": [
+        "ND-B3"
+      ]
+    }
+  ],
+  "fp_nodes": [],
+  "whitewashed_nodes": [],
+  "rounds_executed": 4,
+  "termination_reason": "dual_metric_stagnation",
+  "total_tokens": 113226,
+  "total_elapsed_sec": 363.98,
+  "quarantined_count": 13
+}

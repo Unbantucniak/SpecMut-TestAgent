@@ -1,0 +1,1577 @@
+[
+  {
+    "sut_name": "order_processor",
+    "suite_label": "oneshot_code_only",
+    "syntax_valid": true,
+    "total_tests": 46,
+    "passed_on_buggy": 42,
+    "failed_on_buggy": 4,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 98.0,
+    "branch_coverage": 93.33,
+    "mutation_score": 83.33,
+    "mutants_killed": 35,
+    "mutants_total": 42,
+    "detected_bug_ids": [
+      "EC-B1",
+      "EC-B2",
+      "EC-B3"
+    ],
+    "total_known_bugs": 3,
+    "bug_recall": 100.0,
+    "tp_test_count": 3,
+    "fp_test_count": 1,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 42,
+    "tp_details": [
+      {
+        "nodeid": "test_eval.py::test_all_item_errors_are_collected_including_invalid_item_data",
+        "attributed_bugs": [
+          "EC-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_member_discount_accumulates_with_fixed_coupon",
+        "attributed_bugs": [
+          "EC-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_percent_coupon_should_apply_to_single_item_order_above_threshold",
+        "attributed_bugs": [
+          "EC-B1"
+        ]
+      }
+    ],
+    "fp_nodes": [
+      "test_eval.py::test_member_discount_accumulates_with_percent_coupon"
+    ],
+    "whitewashed_nodes": [],
+    "rounds_executed": 1,
+    "termination_reason": "one_shot_complete",
+    "total_tokens": 23561,
+    "total_elapsed_sec": 91.02,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "calculator",
+    "suite_label": "oneshot_code_only",
+    "syntax_valid": true,
+    "total_tests": 68,
+    "passed_on_buggy": 68,
+    "failed_on_buggy": 0,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 97.69,
+    "branch_coverage": 92.86,
+    "mutation_score": 80.0,
+    "mutants_killed": 60,
+    "mutants_total": 75,
+    "detected_bug_ids": [],
+    "total_known_bugs": 5,
+    "bug_recall": 0.0,
+    "tp_test_count": 0,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 1,
+    "tn_test_count": 67,
+    "tp_details": [],
+    "fp_nodes": [],
+    "whitewashed_nodes": [
+      "test_eval.py::test_input_operator_on_fresh_sets_history"
+    ],
+    "rounds_executed": 1,
+    "termination_reason": "one_shot_complete",
+    "total_tokens": 18759,
+    "total_elapsed_sec": 75.05,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "next_date",
+    "suite_label": "oneshot_code_only",
+    "syntax_valid": true,
+    "total_tests": 53,
+    "passed_on_buggy": 38,
+    "failed_on_buggy": 15,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 100.0,
+    "branch_coverage": 100.0,
+    "mutation_score": 92.54,
+    "mutants_killed": 62,
+    "mutants_total": 67,
+    "detected_bug_ids": [
+      "ND-B1",
+      "ND-B2",
+      "ND-B3"
+    ],
+    "total_known_bugs": 3,
+    "bug_recall": 100.0,
+    "tp_test_count": 14,
+    "fp_test_count": 1,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 38,
+    "tp_details": [
+      {
+        "nodeid": "test_eval.py::test_days_in_month_february_century_leap_year",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_century_divisible_by_400_is_leap",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_last_day_of_century_leap_february",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_last_supported_day_has_no_successor",
+        "attributed_bugs": [
+          "ND-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[10]",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[11]",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[12]",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[13]",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[14]",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[5]",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[6]",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[7]",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[8]",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[9]",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      }
+    ],
+    "fp_nodes": [
+      "test_eval.py::test_next_date_julian_leap_february_before_1582"
+    ],
+    "whitewashed_nodes": [],
+    "rounds_executed": 1,
+    "termination_reason": "one_shot_complete",
+    "total_tokens": 10654,
+    "total_elapsed_sec": 45.76,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "order_processor",
+    "suite_label": "oneshot_code_spec",
+    "syntax_valid": true,
+    "total_tests": 39,
+    "passed_on_buggy": 33,
+    "failed_on_buggy": 6,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 98.0,
+    "branch_coverage": 93.33,
+    "mutation_score": 76.19,
+    "mutants_killed": 32,
+    "mutants_total": 42,
+    "detected_bug_ids": [
+      "EC-B1",
+      "EC-B2",
+      "EC-B3"
+    ],
+    "total_known_bugs": 3,
+    "bug_recall": 100.0,
+    "tp_test_count": 6,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 33,
+    "tp_details": [
+      {
+        "nodeid": "test_eval.py::test_boolean_quantity_is_invalid_item_data",
+        "attributed_bugs": [
+          "EC-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_fixed_coupon_and_member_discounts_stack",
+        "attributed_bugs": [
+          "EC-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_format_error_first_then_missing_product_are_aggregated",
+        "attributed_bugs": [
+          "EC-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_format_error_is_aggregated_with_missing_product",
+        "attributed_bugs": [
+          "EC-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_percent_coupon_and_member_discounts_stack",
+        "attributed_bugs": [
+          "EC-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_percent_coupon_single_item_above_threshold_applies_discount",
+        "attributed_bugs": [
+          "EC-B1"
+        ]
+      }
+    ],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 1,
+    "termination_reason": "one_shot_complete",
+    "total_tokens": 17577,
+    "total_elapsed_sec": 62.31,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "calculator",
+    "suite_label": "oneshot_code_spec",
+    "syntax_valid": true,
+    "total_tests": 60,
+    "passed_on_buggy": 41,
+    "failed_on_buggy": 19,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 95.38,
+    "branch_coverage": 87.14,
+    "mutation_score": 74.67,
+    "mutants_killed": 56,
+    "mutants_total": 75,
+    "detected_bug_ids": [
+      "CA-B1",
+      "CA-B2",
+      "CA-B3",
+      "CA-B4",
+      "CA-B5"
+    ],
+    "total_known_bugs": 5,
+    "bug_recall": 100.0,
+    "tp_test_count": 19,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 41,
+    "tp_details": [
+      {
+        "nodeid": "test_eval.py::test_calculate_consecutive_operator_after_equals",
+        "attributed_bugs": [
+          "CA-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_calculate_implicit_multiplication_with_pi",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_calculate_initial_negative_expression",
+        "attributed_bugs": [
+          "CA-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_calculate_scientific_notation_display",
+        "attributed_bugs": [
+          "CA-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_calculate_tan_singularity_sets_error",
+        "attributed_bugs": [
+          "CA-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_delete_last_removes_complete_operator",
+        "attributed_bugs": [
+          "CA-B5"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_evaluate_expression_abs_sin_180",
+        "attributed_bugs": [
+          "CA-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_evaluate_expression_implicit_multiplication_adjacent_parentheses",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_evaluate_expression_implicit_multiplication_right_paren_and_constant",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_evaluate_expression_implicit_multiplication_with_e",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_evaluate_expression_implicit_multiplication_with_function",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_evaluate_expression_implicit_multiplication_with_parentheses",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_evaluate_expression_implicit_multiplication_with_pi",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_evaluate_expression_nested_function_with_scientific_result",
+        "attributed_bugs": [
+          "CA-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_evaluate_expression_scientific_notation_lower_e",
+        "attributed_bugs": [
+          "CA-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_evaluate_expression_scientific_notation_negative_exponent",
+        "attributed_bugs": [
+          "CA-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_evaluate_expression_tan_singularity_degrees",
+        "attributed_bugs": [
+          "CA-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_evaluate_expression_tan_singularity_radians",
+        "attributed_bugs": [
+          "CA-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_input_number_rejects_duplicate_decimal_point",
+        "attributed_bugs": [
+          "CA-B5"
+        ]
+      }
+    ],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 1,
+    "termination_reason": "one_shot_complete",
+    "total_tokens": 30043,
+    "total_elapsed_sec": 116.29,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "next_date",
+    "suite_label": "oneshot_code_spec",
+    "syntax_valid": true,
+    "total_tests": 54,
+    "passed_on_buggy": 43,
+    "failed_on_buggy": 11,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 96.77,
+    "branch_coverage": 95.83,
+    "mutation_score": 86.57,
+    "mutants_killed": 58,
+    "mutants_total": 67,
+    "detected_bug_ids": [
+      "ND-B1",
+      "ND-B2",
+      "ND-B3"
+    ],
+    "total_known_bugs": 3,
+    "bug_recall": 100.0,
+    "tp_test_count": 11,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 43,
+    "tp_details": [
+      {
+        "nodeid": "test_eval.py::test_days_in_month_february_ce_ntury_1600",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_days_in_month_february_century_leap_year_2000",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_1600_is_leap",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_2000_is_leap",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_2400_is_leap",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_5000_12_31_must_raise",
+        "attributed_bugs": [
+          "ND-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_year_2000_feb_28_to_feb_29",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_year_2000_feb_29_to_mar_1",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_1582_10_05",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_1582_10_10",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_1582_10_14",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      }
+    ],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 1,
+    "termination_reason": "one_shot_complete",
+    "total_tokens": 6269,
+    "total_elapsed_sec": 33.75,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "order_processor",
+    "suite_label": "v1_cov_code_only",
+    "syntax_valid": true,
+    "total_tests": 41,
+    "passed_on_buggy": 41,
+    "failed_on_buggy": 0,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 98.0,
+    "branch_coverage": 93.33,
+    "mutation_score": 88.1,
+    "mutants_killed": 37,
+    "mutants_total": 42,
+    "detected_bug_ids": [],
+    "total_known_bugs": 3,
+    "bug_recall": 0.0,
+    "tp_test_count": 0,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 4,
+    "tn_test_count": 37,
+    "tp_details": [],
+    "fp_nodes": [],
+    "whitewashed_nodes": [
+      "test_eval.py::test_invalid_item_returns_error_immediately_and_skips_later_items",
+      "test_eval.py::test_member_discount_overrides_fixed_coupon",
+      "test_eval.py::test_member_discount_overrides_percent_coupon",
+      "test_eval.py::test_percent_coupon_not_applied_to_single_item_even_over_threshold"
+    ],
+    "rounds_executed": 3,
+    "termination_reason": "coverage_stagnated",
+    "total_tokens": 62813,
+    "total_elapsed_sec": 289.85,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "calculator",
+    "suite_label": "v1_cov_code_only",
+    "syntax_valid": true,
+    "total_tests": 64,
+    "passed_on_buggy": 64,
+    "failed_on_buggy": 0,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 99.42,
+    "branch_coverage": 98.57,
+    "mutation_score": 84.0,
+    "mutants_killed": 63,
+    "mutants_total": 75,
+    "detected_bug_ids": [],
+    "total_known_bugs": 5,
+    "bug_recall": 0.0,
+    "tp_test_count": 0,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 1,
+    "tn_test_count": 63,
+    "tp_details": [],
+    "fp_nodes": [],
+    "whitewashed_nodes": [
+      "test_eval.py::test_input_operator_new_calculation_sets_history"
+    ],
+    "rounds_executed": 3,
+    "termination_reason": "coverage_target_reached",
+    "total_tokens": 81223,
+    "total_elapsed_sec": 336.55,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "next_date",
+    "suite_label": "v1_cov_code_only",
+    "syntax_valid": true,
+    "total_tests": 44,
+    "passed_on_buggy": 44,
+    "failed_on_buggy": 0,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 100.0,
+    "branch_coverage": 100.0,
+    "mutation_score": 92.54,
+    "mutants_killed": 62,
+    "mutants_total": 67,
+    "detected_bug_ids": [],
+    "total_known_bugs": 3,
+    "bug_recall": 0.0,
+    "tp_test_count": 0,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 7,
+    "tn_test_count": 37,
+    "tp_details": [],
+    "fp_nodes": [],
+    "whitewashed_nodes": [
+      "test_eval.py::test_days_in_month_february_century_years_not_leap",
+      "test_eval.py::test_is_leap_year_century_years_after_reform_not_leap",
+      "test_eval.py::test_next_date_1582_10_05_through_14_do_not_raise",
+      "test_eval.py::test_next_date_1582_10_14_returns_1582_10_15",
+      "test_eval.py::test_next_date_5000_12_31_returns_5001_01_01",
+      "test_eval.py::test_next_date_february_28_century_year_not_leap",
+      "test_eval.py::test_next_date_february_29_century_year_raises"
+    ],
+    "rounds_executed": 2,
+    "termination_reason": "coverage_target_reached",
+    "total_tokens": 44799,
+    "total_elapsed_sec": 150.91,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "order_processor",
+    "suite_label": "v1_cov_code_spec",
+    "syntax_valid": true,
+    "total_tests": 47,
+    "passed_on_buggy": 47,
+    "failed_on_buggy": 0,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 98.0,
+    "branch_coverage": 93.33,
+    "mutation_score": 85.71,
+    "mutants_killed": 36,
+    "mutants_total": 42,
+    "detected_bug_ids": [],
+    "total_known_bugs": 3,
+    "bug_recall": 0.0,
+    "tp_test_count": 0,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 7,
+    "tn_test_count": 40,
+    "tp_details": [],
+    "fp_nodes": [],
+    "whitewashed_nodes": [
+      "test_eval.py::test_bool_quantity_is_accepted_as_integer_one",
+      "test_eval.py::test_first_invalid_item_data_causes_early_return",
+      "test_eval.py::test_invalid_item_data_after_other_errors_returns_only_that_error",
+      "test_eval.py::test_invalid_item_data_after_valid_and_not_found_returns_only_invalid",
+      "test_eval.py::test_member_discount_overwrites_fixed_coupon",
+      "test_eval.py::test_member_discount_overwrites_percent_coupon",
+      "test_eval.py::test_percent_coupon_single_item_above_threshold_gets_no_discount"
+    ],
+    "rounds_executed": 3,
+    "termination_reason": "coverage_stagnated",
+    "total_tokens": 85115,
+    "total_elapsed_sec": 369.6,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "calculator",
+    "suite_label": "v1_cov_code_spec",
+    "syntax_valid": true,
+    "total_tests": 33,
+    "passed_on_buggy": 33,
+    "failed_on_buggy": 0,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 99.42,
+    "branch_coverage": 98.57,
+    "mutation_score": 85.33,
+    "mutants_killed": 64,
+    "mutants_total": 75,
+    "detected_bug_ids": [],
+    "total_known_bugs": 5,
+    "bug_recall": 0.0,
+    "tp_test_count": 0,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 1,
+    "tn_test_count": 32,
+    "tp_details": [],
+    "fp_nodes": [],
+    "whitewashed_nodes": [
+      "test_eval.py::test_input_operator_new_calculation"
+    ],
+    "rounds_executed": 4,
+    "termination_reason": "coverage_target_reached",
+    "total_tokens": 100779,
+    "total_elapsed_sec": 297.81,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "next_date",
+    "suite_label": "v1_cov_code_spec",
+    "syntax_valid": true,
+    "total_tests": 131,
+    "passed_on_buggy": 105,
+    "failed_on_buggy": 26,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 100.0,
+    "branch_coverage": 100.0,
+    "mutation_score": 91.04,
+    "mutants_killed": 61,
+    "mutants_total": 67,
+    "detected_bug_ids": [
+      "ND-B1",
+      "ND-B2",
+      "ND-B3"
+    ],
+    "total_known_bugs": 3,
+    "bug_recall": 100.0,
+    "tp_test_count": 26,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 105,
+    "tp_details": [
+      {
+        "nodeid": "test_eval.py::test_days_in_month_february_leap_century_1600",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_days_in_month_february_leap_century_2000",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_days_in_month_february_leap_century_2400",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_days_in_month_february_leap_century_2800",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_days_in_month_february_leap_century_4000",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_century_leap_2800",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_century_leap_3200",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_century_leap_3600",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_century_leap_4000",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_divisible_by_400_1600",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_divisible_by_400_2000",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_divisible_by_400_2400",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_1600_feb_28_to_29",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_1600_feb_29_valid",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_2000_feb_28_to_29",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_2000_feb_29_valid",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_2400_feb_28_to_29",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_2400_feb_29_valid",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_2800_feb_28_to_29",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_2800_feb_29_valid",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_4000_feb_28_to_29",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_1582_10_05",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_1582_10_10",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_1582_10_14",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_all_days_in_gregorian_gap",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_upper_bound_max_raises",
+        "attributed_bugs": [
+          "ND-B3"
+        ]
+      }
+    ],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 5,
+    "termination_reason": "max_rounds_reached",
+    "total_tokens": 79612,
+    "total_elapsed_sec": 257.81,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "order_processor",
+    "suite_label": "v2_specmut_code_spec",
+    "syntax_valid": true,
+    "total_tests": 28,
+    "passed_on_buggy": 23,
+    "failed_on_buggy": 5,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 98.0,
+    "branch_coverage": 93.33,
+    "mutation_score": 78.57,
+    "mutants_killed": 33,
+    "mutants_total": 42,
+    "detected_bug_ids": [
+      "EC-B1",
+      "EC-B2",
+      "EC-B3"
+    ],
+    "total_known_bugs": 3,
+    "bug_recall": 100.0,
+    "tp_test_count": 5,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 23,
+    "tp_details": [
+      {
+        "nodeid": "test_eval.py::test_bool_quantity_is_rejected_as_invalid",
+        "attributed_bugs": [
+          "EC-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_error_aggregation_format_error_after_other_errors",
+        "attributed_bugs": [
+          "EC-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_error_aggregation_with_invalid_item_format",
+        "attributed_bugs": [
+          "EC-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_member_and_coupon_discount_stack",
+        "attributed_bugs": [
+          "EC-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_percent_coupon_single_item_above_threshold",
+        "attributed_bugs": [
+          "EC-B1"
+        ]
+      }
+    ],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 4,
+    "termination_reason": "dual_metric_stagnation",
+    "total_tokens": 117934,
+    "total_elapsed_sec": 418.32,
+    "quarantined_count": 5
+  },
+  {
+    "sut_name": "calculator",
+    "suite_label": "v2_specmut_code_spec",
+    "syntax_valid": true,
+    "total_tests": 94,
+    "passed_on_buggy": 69,
+    "failed_on_buggy": 25,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 99.42,
+    "branch_coverage": 97.14,
+    "mutation_score": 85.33,
+    "mutants_killed": 64,
+    "mutants_total": 75,
+    "detected_bug_ids": [
+      "CA-B1",
+      "CA-B2",
+      "CA-B3",
+      "CA-B4",
+      "CA-B5"
+    ],
+    "total_known_bugs": 5,
+    "bug_recall": 100.0,
+    "tp_test_count": 25,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 1,
+    "tn_test_count": 68,
+    "tp_details": [
+      {
+        "nodeid": "test_eval.py::test_decimal_point_only_once_per_operand",
+        "attributed_bugs": [
+          "CA-B5"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_delete_last_reverts_operator_completely",
+        "attributed_bugs": [
+          "CA-B5"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_delete_last_then_new_operator_produces_valid_expression",
+        "attributed_bugs": [
+          "CA-B5"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_implicit_mul_number_e",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_implicit_mul_number_function",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_implicit_mul_number_paren",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_implicit_mul_number_paren_via_input_and_calculate",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_implicit_mul_number_pi",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_implicit_mul_number_pi_via_input_and_calculate",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_implicit_mul_number_sqrt_via_input_and_calculate",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_implicit_mul_paren_paren",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_implicit_mul_parens_parens_via_input_and_calculate",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_initial_negative_number_via_operator",
+        "attributed_bugs": [
+          "CA-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_nested_abs_sin_180",
+        "attributed_bugs": [
+          "CA-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_operator_after_calculate_continues_expression",
+        "attributed_bugs": [
+          "CA-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_operator_after_calculate_with_multiplication",
+        "attributed_bugs": [
+          "CA-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_scientific_notation_1e3_evaluates_to_1000",
+        "attributed_bugs": [
+          "CA-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_scientific_notation_calculate_displays_1000",
+        "attributed_bugs": [
+          "CA-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_scientific_notation_negative_exponent_lowercase",
+        "attributed_bugs": [
+          "CA-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_sin_cos_90_via_calculate_not_error",
+        "attributed_bugs": [
+          "CA-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_sin_of_cos_90_deg_nested_float_with_e17",
+        "attributed_bugs": [
+          "CA-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_tan_270_deg_raises",
+        "attributed_bugs": [
+          "CA-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_tan_90_deg_calculate_sets_error_display",
+        "attributed_bugs": [
+          "CA-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_tan_90_deg_raises",
+        "attributed_bugs": [
+          "CA-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_tan_rad_mode_singularity_raises",
+        "attributed_bugs": [
+          "CA-B3"
+        ]
+      }
+    ],
+    "fp_nodes": [],
+    "whitewashed_nodes": [
+      "test_eval.py::test_operator_at_start_initializes_history"
+    ],
+    "rounds_executed": 4,
+    "termination_reason": "dual_metric_stagnation",
+    "total_tokens": 180867,
+    "total_elapsed_sec": 493.63,
+    "quarantined_count": 25
+  },
+  {
+    "sut_name": "next_date",
+    "suite_label": "v2_specmut_code_spec",
+    "syntax_valid": true,
+    "total_tests": 83,
+    "passed_on_buggy": 70,
+    "failed_on_buggy": 13,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 100.0,
+    "branch_coverage": 100.0,
+    "mutation_score": 92.54,
+    "mutants_killed": 62,
+    "mutants_total": 67,
+    "detected_bug_ids": [
+      "ND-B1",
+      "ND-B2",
+      "ND-B3"
+    ],
+    "total_known_bugs": 3,
+    "bug_recall": 100.0,
+    "tp_test_count": 13,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 70,
+    "tp_details": [
+      {
+        "nodeid": "test_eval.py::test_1582_10_05_is_invalid",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_1582_10_06_is_invalid",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_1582_10_10_is_invalid",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_1582_10_14_is_invalid",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_days_in_month_february_century_leap_2000",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_1600_divisible_by_400",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_2000_divisible_by_400",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_is_leap_year_2400_divisible_by_400",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_1600_feb_28_to_feb_29",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_2000_feb_28_to_feb_29",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_2000_feb_29_to_mar_01",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_century_leap_2400_feb_28_to_feb_29",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_next_date_rejects_maximum_date_5000_12_31",
+        "attributed_bugs": [
+          "ND-B3"
+        ]
+      }
+    ],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 4,
+    "termination_reason": "dual_metric_stagnation",
+    "total_tokens": 113226,
+    "total_elapsed_sec": 363.98,
+    "quarantined_count": 13
+  },
+  {
+    "sut_name": "order_processor",
+    "suite_label": "course_starter",
+    "syntax_valid": true,
+    "total_tests": 1,
+    "passed_on_buggy": 1,
+    "failed_on_buggy": 0,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 76.0,
+    "branch_coverage": 53.33,
+    "mutation_score": 47.62,
+    "mutants_killed": 20,
+    "mutants_total": 42,
+    "detected_bug_ids": [],
+    "total_known_bugs": 3,
+    "bug_recall": 0.0,
+    "tp_test_count": 0,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 1,
+    "tp_details": [],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 0,
+    "termination_reason": "non_llm_baseline",
+    "total_tokens": 0,
+    "total_elapsed_sec": 0.0,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "order_processor",
+    "suite_label": "manual_course",
+    "syntax_valid": true,
+    "total_tests": 44,
+    "passed_on_buggy": 39,
+    "failed_on_buggy": 5,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 98.0,
+    "branch_coverage": 93.33,
+    "mutation_score": 83.33,
+    "mutants_killed": 35,
+    "mutants_total": 42,
+    "detected_bug_ids": [
+      "EC-B1",
+      "EC-B2",
+      "EC-B3"
+    ],
+    "total_known_bugs": 3,
+    "bug_recall": 100.0,
+    "tp_test_count": 5,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 39,
+    "tp_details": [
+      {
+        "nodeid": "test_eval.py::test_order_processing_scenarios[B01_PercentAbove50Single-order_details30-expected_result30]",
+        "attributed_bugs": [
+          "EC-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_order_processing_scenarios[B02_FixedAndMemberStack-order_details36-expected_result36]",
+        "attributed_bugs": [
+          "EC-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_order_processing_scenarios[B02_PercentAndMemberStack-order_details37-expected_result37]",
+        "attributed_bugs": [
+          "EC-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_order_processing_scenarios[B03_EarlyReturnLosesPreviousError-order_details22-expected_result22]",
+        "attributed_bugs": [
+          "EC-B3"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_order_processing_scenarios[B03_EarlyReturnSkipsLaterError-order_details23-expected_result23]",
+        "attributed_bugs": [
+          "EC-B3"
+        ]
+      }
+    ],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 0,
+    "termination_reason": "non_llm_baseline",
+    "total_tokens": 0,
+    "total_elapsed_sec": 0.0,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "order_processor",
+    "suite_label": "random_baseline",
+    "syntax_valid": true,
+    "total_tests": 60,
+    "passed_on_buggy": 60,
+    "failed_on_buggy": 0,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 96.0,
+    "branch_coverage": 86.67,
+    "mutation_score": 16.67,
+    "mutants_killed": 7,
+    "mutants_total": 42,
+    "detected_bug_ids": [],
+    "total_known_bugs": 3,
+    "bug_recall": 0.0,
+    "tp_test_count": 0,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 60,
+    "tp_details": [],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 0,
+    "termination_reason": "non_llm_baseline",
+    "total_tokens": 0,
+    "total_elapsed_sec": 0.0,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "calculator",
+    "suite_label": "manual_course",
+    "syntax_valid": true,
+    "total_tests": 10,
+    "passed_on_buggy": 5,
+    "failed_on_buggy": 5,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 84.97,
+    "branch_coverage": 70.0,
+    "mutation_score": 44.0,
+    "mutants_killed": 33,
+    "mutants_total": 75,
+    "detected_bug_ids": [
+      "CA-B1",
+      "CA-B2",
+      "CA-B3",
+      "CA-B4",
+      "CA-B5"
+    ],
+    "total_known_bugs": 5,
+    "bug_recall": 100.0,
+    "tp_test_count": 5,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 5,
+    "tp_details": [
+      {
+        "nodeid": "test_eval.py::test_backspace_operator_and_duplicate_decimal",
+        "attributed_bugs": [
+          "CA-B5"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_continue_after_equals",
+        "attributed_bugs": [
+          "CA-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_implicit_multiplication",
+        "attributed_bugs": [
+          "CA-B4"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_scientific_notation_and_nested_trig",
+        "attributed_bugs": [
+          "CA-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_tan_90_undefined_error",
+        "attributed_bugs": [
+          "CA-B3"
+        ]
+      }
+    ],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 0,
+    "termination_reason": "non_llm_baseline",
+    "total_tokens": 0,
+    "total_elapsed_sec": 0.0,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "calculator",
+    "suite_label": "random_baseline",
+    "syntax_valid": true,
+    "total_tests": 61,
+    "passed_on_buggy": 61,
+    "failed_on_buggy": 0,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 75.72,
+    "branch_coverage": 61.43,
+    "mutation_score": 1.33,
+    "mutants_killed": 1,
+    "mutants_total": 75,
+    "detected_bug_ids": [],
+    "total_known_bugs": 5,
+    "bug_recall": 0.0,
+    "tp_test_count": 0,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 61,
+    "tp_details": [],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 0,
+    "termination_reason": "non_llm_baseline",
+    "total_tokens": 0,
+    "total_elapsed_sec": 0.0,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "next_date",
+    "suite_label": "manual_course",
+    "syntax_valid": true,
+    "total_tests": 15,
+    "passed_on_buggy": 11,
+    "failed_on_buggy": 4,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 96.77,
+    "branch_coverage": 95.83,
+    "mutation_score": 74.63,
+    "mutants_killed": 50,
+    "mutants_total": 67,
+    "detected_bug_ids": [
+      "ND-B1",
+      "ND-B2",
+      "ND-B3"
+    ],
+    "total_known_bugs": 3,
+    "bug_recall": 100.0,
+    "tp_test_count": 4,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 11,
+    "tp_details": [
+      {
+        "nodeid": "test_eval.py::test_century_leap_year_2000",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_century_leap_year_2000_feb_29",
+        "attributed_bugs": [
+          "ND-B2"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_gregorian_reform_skipped_dates_rejected",
+        "attributed_bugs": [
+          "ND-B1"
+        ]
+      },
+      {
+        "nodeid": "test_eval.py::test_upper_bound_5000_12_31_overflow",
+        "attributed_bugs": [
+          "ND-B3"
+        ]
+      }
+    ],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 0,
+    "termination_reason": "non_llm_baseline",
+    "total_tokens": 0,
+    "total_elapsed_sec": 0.0,
+    "quarantined_count": 0
+  },
+  {
+    "sut_name": "next_date",
+    "suite_label": "random_baseline",
+    "syntax_valid": true,
+    "total_tests": 60,
+    "passed_on_buggy": 60,
+    "failed_on_buggy": 0,
+    "error_count": 0,
+    "executable_rate": 100.0,
+    "statement_coverage": 80.65,
+    "branch_coverage": 75.0,
+    "mutation_score": 0.0,
+    "mutants_killed": 0,
+    "mutants_total": 67,
+    "detected_bug_ids": [],
+    "total_known_bugs": 3,
+    "bug_recall": 0.0,
+    "tp_test_count": 0,
+    "fp_test_count": 0,
+    "whitewashed_test_count": 0,
+    "tn_test_count": 60,
+    "tp_details": [],
+    "fp_nodes": [],
+    "whitewashed_nodes": [],
+    "rounds_executed": 0,
+    "termination_reason": "non_llm_baseline",
+    "total_tokens": 0,
+    "total_elapsed_sec": 0.0,
+    "quarantined_count": 0
+  }
+]

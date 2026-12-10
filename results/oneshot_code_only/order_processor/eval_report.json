@@ -1,0 +1,55 @@
+{
+  "sut_name": "order_processor",
+  "suite_label": "oneshot_code_only",
+  "syntax_valid": true,
+  "total_tests": 46,
+  "passed_on_buggy": 42,
+  "failed_on_buggy": 4,
+  "error_count": 0,
+  "executable_rate": 100.0,
+  "statement_coverage": 98.0,
+  "branch_coverage": 93.33,
+  "mutation_score": 83.33,
+  "mutants_killed": 35,
+  "mutants_total": 42,
+  "detected_bug_ids": [
+    "EC-B1",
+    "EC-B2",
+    "EC-B3"
+  ],
+  "total_known_bugs": 3,
+  "bug_recall": 100.0,
+  "tp_test_count": 3,
+  "fp_test_count": 1,
+  "whitewashed_test_count": 0,
+  "tn_test_count": 42,
+  "tp_details": [
+    {
+      "nodeid": "test_eval.py::test_all_item_errors_are_collected_including_invalid_item_data",
+      "attributed_bugs": [
+        "EC-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_member_discount_accumulates_with_fixed_coupon",
+      "attributed_bugs": [
+        "EC-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_percent_coupon_should_apply_to_single_item_order_above_threshold",
+      "attributed_bugs": [
+        "EC-B1"
+      ]
+    }
+  ],
+  "fp_nodes": [
+    "test_eval.py::test_member_discount_accumulates_with_percent_coupon"
+  ],
+  "whitewashed_nodes": [],
+  "rounds_executed": 1,
+  "termination_reason": "one_shot_complete",
+  "total_tokens": 23561,
+  "total_elapsed_sec": 91.02,
+  "quarantined_count": 0
+}

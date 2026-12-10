@@ -1,0 +1,65 @@
+{
+  "sut_name": "order_processor",
+  "suite_label": "v2_specmut_code_spec",
+  "syntax_valid": true,
+  "total_tests": 28,
+  "passed_on_buggy": 23,
+  "failed_on_buggy": 5,
+  "error_count": 0,
+  "executable_rate": 100.0,
+  "statement_coverage": 98.0,
+  "branch_coverage": 93.33,
+  "mutation_score": 78.57,
+  "mutants_killed": 33,
+  "mutants_total": 42,
+  "detected_bug_ids": [
+    "EC-B1",
+    "EC-B2",
+    "EC-B3"
+  ],
+  "total_known_bugs": 3,
+  "bug_recall": 100.0,
+  "tp_test_count": 5,
+  "fp_test_count": 0,
+  "whitewashed_test_count": 0,
+  "tn_test_count": 23,
+  "tp_details": [
+    {
+      "nodeid": "test_eval.py::test_bool_quantity_is_rejected_as_invalid",
+      "attributed_bugs": [
+        "EC-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_error_aggregation_format_error_after_other_errors",
+      "attributed_bugs": [
+        "EC-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_error_aggregation_with_invalid_item_format",
+      "attributed_bugs": [
+        "EC-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_member_and_coupon_discount_stack",
+      "attributed_bugs": [
+        "EC-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_percent_coupon_single_item_above_threshold",
+      "attributed_bugs": [
+        "EC-B1"
+      ]
+    }
+  ],
+  "fp_nodes": [],
+  "whitewashed_nodes": [],
+  "rounds_executed": 4,
+  "termination_reason": "dual_metric_stagnation",
+  "total_tokens": 117934,
+  "total_elapsed_sec": 418.32,
+  "quarantined_count": 5
+}

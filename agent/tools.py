@@ -93,9 +93,12 @@ def extract_python_code(raw_response: str) -> str:
     """Extract Python source code from an LLM markdown response cleanly."""
     fenced = re.findall(r"```(?:python|py)?\s*\n(.*?)```", raw_response, flags=re.DOTALL | re.IGNORECASE)
     if fenced:
-        # Return the longest python code block if multiple blocks exist
         return max(fenced, key=len).strip() + "\n"
-    return raw_response.strip() + "\n"
+    text = raw_response.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:python|py)?\s*\n?", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"\n?```\s*$", "", text)
+    return text.strip() + "\n"
 
 
 def check_syntax(code: str) -> Tuple[bool, str]:

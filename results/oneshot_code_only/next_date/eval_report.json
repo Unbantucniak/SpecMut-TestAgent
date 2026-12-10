@@ -1,0 +1,121 @@
+{
+  "sut_name": "next_date",
+  "suite_label": "oneshot_code_only",
+  "syntax_valid": true,
+  "total_tests": 53,
+  "passed_on_buggy": 38,
+  "failed_on_buggy": 15,
+  "error_count": 0,
+  "executable_rate": 100.0,
+  "statement_coverage": 100.0,
+  "branch_coverage": 100.0,
+  "mutation_score": 92.54,
+  "mutants_killed": 62,
+  "mutants_total": 67,
+  "detected_bug_ids": [
+    "ND-B1",
+    "ND-B2",
+    "ND-B3"
+  ],
+  "total_known_bugs": 3,
+  "bug_recall": 100.0,
+  "tp_test_count": 14,
+  "fp_test_count": 1,
+  "whitewashed_test_count": 0,
+  "tn_test_count": 38,
+  "tp_details": [
+    {
+      "nodeid": "test_eval.py::test_days_in_month_february_century_leap_year",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_is_leap_year_century_divisible_by_400_is_leap",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_last_day_of_century_leap_february",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_last_supported_day_has_no_successor",
+      "attributed_bugs": [
+        "ND-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[10]",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[11]",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[12]",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[13]",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[14]",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[5]",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[6]",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[7]",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[8]",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_skipped_calendar_days[9]",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    }
+  ],
+  "fp_nodes": [
+    "test_eval.py::test_next_date_julian_leap_february_before_1582"
+  ],
+  "whitewashed_nodes": [],
+  "rounds_executed": 1,
+  "termination_reason": "one_shot_complete",
+  "total_tokens": 10654,
+  "total_elapsed_sec": 45.76,
+  "quarantined_count": 0
+}

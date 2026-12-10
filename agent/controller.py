@@ -356,6 +356,11 @@ class SpecMutAgentController:
         termination_reason = "max_rounds_reached"
         stagnation = 0
         best_score_tuple = (0.0, 0.0, 0)  # (branch_cov, mut_score, len(quarantined))
+        best_passing_code = ""
+        best_clean_exec: Optional[ExecutionResult] = None
+        best_surviving_mutants: List[Dict] = []
+        best_mut_score: Optional[float] = None
+        best_pool_metric = (-1.0, -1.0, -1)
         surviving_mutants_for_prompt: List[Dict] = []
         last_mut_score: Optional[float] = None
 
@@ -419,6 +424,37 @@ class SpecMutAgentController:
                 surviving_mutants_for_prompt = mut_rep.surviving_mutants[:8]
             else:
                 surviving_mutants_for_prompt = []
+
+            # Monotonic Passing-Pool Rollback Guard: never let a syntax-broken or regressed round clobber verified progress
+            if (not clean_exec.syntax_valid or clean_exec.passed_count == 0) and best_passing_code and best_clean_exec is not None:
+                passing_code = best_passing_code
+                clean_exec = best_clean_exec
+                surviving_mutants_for_prompt = best_surviving_mutants
+                mut_score_this_round = best_mut_score
+                reflexion_notes.append(
+                    f"Round {r_idx}: Rolled back syntax-invalid/empty output to best verified passing pool (BranchCov={clean_exec.branch_coverage}%, MutScore={mut_score_this_round}%)."
+                )
+            elif clean_exec.syntax_valid and clean_exec.passed_count > 0:
+                pool_metric = (clean_exec.branch_coverage, mut_score_this_round or 0.0, clean_exec.passed_count)
+                if best_clean_exec is None or (
+                    pool_metric[0] >= best_pool_metric[0] - 0.01 and pool_metric[1] >= best_pool_metric[1] - 0.01
+                ) or (pool_metric[:2] > best_pool_metric[:2]):
+                    best_passing_code = passing_code
+                    best_clean_exec = clean_exec
+                    best_surviving_mutants = surviving_mutants_for_prompt
+                    best_mut_score = mut_score_this_round
+                    best_pool_metric = pool_metric
+                elif best_clean_exec is not None and (
+                    clean_exec.branch_coverage < best_clean_exec.branch_coverage - 1.0
+                    or (mut_score_this_round or 0.0) < (best_mut_score or 0.0) - 2.0
+                ):
+                    passing_code = best_passing_code
+                    clean_exec = best_clean_exec
+                    surviving_mutants_for_prompt = best_surviving_mutants
+                    mut_score_this_round = best_mut_score
+                    reflexion_notes.append(
+                        f"Round {r_idx}: Rolled back regressed suite to best verified passing pool (BranchCov={clean_exec.branch_coverage}%, MutScore={mut_score_this_round}%)."
+                    )
 
             _log_trace(
                 r_idx,
@@ -497,9 +533,11 @@ class SpecMutAgentController:
             exec_res = run_pytest_coverage(current_code, sut_name)
 
         # Merge quarantined spec-violating bug tests back into the final delivered suite
+        anchor_code = best_passing_code if best_passing_code else (
+            current_code if (current_code and check_syntax(current_code)[0]) else passing_code
+        )
         if quarantined:
-            base_code = current_code if (current_code and check_syntax(current_code)[0]) else passing_code
-            header, final_map = split_test_functions(base_code) if (base_code and check_syntax(base_code)[0]) else (f"{IMPORT_HINT[sut_name]}\nimport pytest\n\n", {})
+            header, final_map = split_test_functions(anchor_code) if (anchor_code and check_syntax(anchor_code)[0]) else (f"{IMPORT_HINT[sut_name]}\nimport pytest\n\n", {})
             for qname, qobj in quarantined.items():
                 if qname not in final_map:
                     final_map[qname] = (
@@ -508,7 +546,7 @@ class SpecMutAgentController:
                     )
             final_delivered_code = assemble_test_module(header, final_map)
         else:
-            final_delivered_code = current_code if (current_code and check_syntax(current_code)[0]) else passing_code
+            final_delivered_code = anchor_code
 
         final_test_path.write_text(final_delivered_code, encoding="utf-8")
         final_exec = run_pytest_coverage(final_delivered_code, sut_name)

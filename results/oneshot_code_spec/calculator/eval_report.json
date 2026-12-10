@@ -1,0 +1,151 @@
+{
+  "sut_name": "calculator",
+  "suite_label": "oneshot_code_spec",
+  "syntax_valid": true,
+  "total_tests": 60,
+  "passed_on_buggy": 41,
+  "failed_on_buggy": 19,
+  "error_count": 0,
+  "executable_rate": 100.0,
+  "statement_coverage": 95.38,
+  "branch_coverage": 87.14,
+  "mutation_score": 74.67,
+  "mutants_killed": 56,
+  "mutants_total": 75,
+  "detected_bug_ids": [
+    "CA-B1",
+    "CA-B2",
+    "CA-B3",
+    "CA-B4",
+    "CA-B5"
+  ],
+  "total_known_bugs": 5,
+  "bug_recall": 100.0,
+  "tp_test_count": 19,
+  "fp_test_count": 0,
+  "whitewashed_test_count": 0,
+  "tn_test_count": 41,
+  "tp_details": [
+    {
+      "nodeid": "test_eval.py::test_calculate_consecutive_operator_after_equals",
+      "attributed_bugs": [
+        "CA-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_calculate_implicit_multiplication_with_pi",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_calculate_initial_negative_expression",
+      "attributed_bugs": [
+        "CA-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_calculate_scientific_notation_display",
+      "attributed_bugs": [
+        "CA-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_calculate_tan_singularity_sets_error",
+      "attributed_bugs": [
+        "CA-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_delete_last_removes_complete_operator",
+      "attributed_bugs": [
+        "CA-B5"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_evaluate_expression_abs_sin_180",
+      "attributed_bugs": [
+        "CA-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_evaluate_expression_implicit_multiplication_adjacent_parentheses",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_evaluate_expression_implicit_multiplication_right_paren_and_constant",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_evaluate_expression_implicit_multiplication_with_e",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_evaluate_expression_implicit_multiplication_with_function",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_evaluate_expression_implicit_multiplication_with_parentheses",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_evaluate_expression_implicit_multiplication_with_pi",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_evaluate_expression_nested_function_with_scientific_result",
+      "attributed_bugs": [
+        "CA-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_evaluate_expression_scientific_notation_lower_e",
+      "attributed_bugs": [
+        "CA-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_evaluate_expression_scientific_notation_negative_exponent",
+      "attributed_bugs": [
+        "CA-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_evaluate_expression_tan_singularity_degrees",
+      "attributed_bugs": [
+        "CA-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_evaluate_expression_tan_singularity_radians",
+      "attributed_bugs": [
+        "CA-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_input_number_rejects_duplicate_decimal_point",
+      "attributed_bugs": [
+        "CA-B5"
+      ]
+    }
+  ],
+  "fp_nodes": [],
+  "whitewashed_nodes": [],
+  "rounds_executed": 1,
+  "termination_reason": "one_shot_complete",
+  "total_tokens": 30043,
+  "total_elapsed_sec": 116.29,
+  "quarantined_count": 0
+}

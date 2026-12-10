@@ -62,7 +62,31 @@ python experiments/run_baselines.py
 cp .env.example .env
 # Edit .env with LLM_API_KEY, LLM_BASE_URL, LLM_MODEL
 
-# 3. Run single-module live demo or full 5-mode ablation suite
+# 3. Run single-module live demo, replay saved trace, or run full 5-mode ablation suite
 python demo.py --sut order_processor --mode v2_specmut_code_spec
+python demo.py --replay --sut order_processor --mode v2_specmut_code_spec
 python experiments/run_all_experiments.py
 ```
+
+## Experimental Results (`deepseek-flash`, R=5, MutBudget=80)
+
+| SUT | Method | Stmt% | Branch% | Mut% | Bugs (TP) | FP | Whitewashed |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `order_processor` | `random_baseline` | 96.0 | 86.7 | 16.7 | 0/3 | 0 | 0 |
+| `order_processor` | `manual_course` | 98.0 | 93.3 | 83.3 | 3/3 | 0 | 0 |
+| `order_processor` | `v1_cov_code_spec` | 98.0 | 93.3 | 85.7 | 0/3 | 0 | 7 |
+| `order_processor` | **`v2_specmut_code_spec`** | **98.0** | **93.3** | **78.6** | **3/3** | **0** | **0** |
+| `calculator` | `random_baseline` | 75.7 | 61.4 | 1.3 | 0/5 | 0 | 0 |
+| `calculator` | `manual_course` | 85.0 | 70.0 | 44.0 | 5/5 | 0 | 0 |
+| `calculator` | `v1_cov_code_spec` | 99.4 | 98.6 | 85.3 | 0/5 | 0 | 1 |
+| `calculator` | **`v2_specmut_code_spec`** | **99.4** | **97.1** | **85.3** | **5/5** | **0** | **1** |
+| `next_date` | `random_baseline` | 80.7 | 75.0 | 0.0 | 0/3 | 0 | 0 |
+| `next_date` | `manual_course` | 96.8 | 95.8 | 74.6 | 3/3 | 0 | 0 |
+| `next_date` | `v1_cov_code_spec` | 100.0 | 100.0 | 91.0 | 3/3 | 0 | 0 |
+| `next_date` | **`v2_specmut_code_spec`** | **100.0** | **100.0** | **92.5** | **3/3** | **0** | **0** |
+
+### CLI Replay Demo
+
+![SpecMut-TestAgent CLI Demo](assets/demo_cli.png)
+
+Repository URL: https://github.com/Unbantucniak/SpecMut-TestAgent

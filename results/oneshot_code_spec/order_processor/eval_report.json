@@ -1,0 +1,71 @@
+{
+  "sut_name": "order_processor",
+  "suite_label": "oneshot_code_spec",
+  "syntax_valid": true,
+  "total_tests": 39,
+  "passed_on_buggy": 33,
+  "failed_on_buggy": 6,
+  "error_count": 0,
+  "executable_rate": 100.0,
+  "statement_coverage": 98.0,
+  "branch_coverage": 93.33,
+  "mutation_score": 76.19,
+  "mutants_killed": 32,
+  "mutants_total": 42,
+  "detected_bug_ids": [
+    "EC-B1",
+    "EC-B2",
+    "EC-B3"
+  ],
+  "total_known_bugs": 3,
+  "bug_recall": 100.0,
+  "tp_test_count": 6,
+  "fp_test_count": 0,
+  "whitewashed_test_count": 0,
+  "tn_test_count": 33,
+  "tp_details": [
+    {
+      "nodeid": "test_eval.py::test_boolean_quantity_is_invalid_item_data",
+      "attributed_bugs": [
+        "EC-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_fixed_coupon_and_member_discounts_stack",
+      "attributed_bugs": [
+        "EC-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_format_error_first_then_missing_product_are_aggregated",
+      "attributed_bugs": [
+        "EC-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_format_error_is_aggregated_with_missing_product",
+      "attributed_bugs": [
+        "EC-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_percent_coupon_and_member_discounts_stack",
+      "attributed_bugs": [
+        "EC-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_percent_coupon_single_item_above_threshold_applies_discount",
+      "attributed_bugs": [
+        "EC-B1"
+      ]
+    }
+  ],
+  "fp_nodes": [],
+  "whitewashed_nodes": [],
+  "rounds_executed": 1,
+  "termination_reason": "one_shot_complete",
+  "total_tokens": 17577,
+  "total_elapsed_sec": 62.31,
+  "quarantined_count": 0
+}

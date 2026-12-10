@@ -1,0 +1,101 @@
+{
+  "sut_name": "next_date",
+  "suite_label": "oneshot_code_spec",
+  "syntax_valid": true,
+  "total_tests": 54,
+  "passed_on_buggy": 43,
+  "failed_on_buggy": 11,
+  "error_count": 0,
+  "executable_rate": 100.0,
+  "statement_coverage": 96.77,
+  "branch_coverage": 95.83,
+  "mutation_score": 86.57,
+  "mutants_killed": 58,
+  "mutants_total": 67,
+  "detected_bug_ids": [
+    "ND-B1",
+    "ND-B2",
+    "ND-B3"
+  ],
+  "total_known_bugs": 3,
+  "bug_recall": 100.0,
+  "tp_test_count": 11,
+  "fp_test_count": 0,
+  "whitewashed_test_count": 0,
+  "tn_test_count": 43,
+  "tp_details": [
+    {
+      "nodeid": "test_eval.py::test_days_in_month_february_ce_ntury_1600",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_days_in_month_february_century_leap_year_2000",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_is_leap_year_1600_is_leap",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_is_leap_year_2000_is_leap",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_is_leap_year_2400_is_leap",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_5000_12_31_must_raise",
+      "attributed_bugs": [
+        "ND-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_century_leap_year_2000_feb_28_to_feb_29",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_century_leap_year_2000_feb_29_to_mar_1",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_1582_10_05",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_1582_10_10",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_rejects_1582_10_14",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    }
+  ],
+  "fp_nodes": [],
+  "whitewashed_nodes": [],
+  "rounds_executed": 1,
+  "termination_reason": "one_shot_complete",
+  "total_tokens": 6269,
+  "total_elapsed_sec": 33.75,
+  "quarantined_count": 0
+}

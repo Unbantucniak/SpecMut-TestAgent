@@ -1,0 +1,1 @@
+{"round_idx": 1, "action": "one_shot_generate", "syntax_valid": true, "total_tests": 39, "passed_count": 33, "failed_count": 6, "error_count": 0, "quarantined_count": 0, "statement_coverage": 98.0, "branch_coverage": 93.33, "mutation_score": 76.19, "surviving_mutants_shown": 10, "llm_tokens_this_round": 17577, "elapsed_sec": 62.3, "notes": "Single-shot generation complete."}

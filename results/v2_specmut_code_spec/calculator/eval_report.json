@@ -1,0 +1,189 @@
+{
+  "sut_name": "calculator",
+  "suite_label": "v2_specmut_code_spec",
+  "syntax_valid": true,
+  "total_tests": 94,
+  "passed_on_buggy": 69,
+  "failed_on_buggy": 25,
+  "error_count": 0,
+  "executable_rate": 100.0,
+  "statement_coverage": 99.42,
+  "branch_coverage": 97.14,
+  "mutation_score": 85.33,
+  "mutants_killed": 64,
+  "mutants_total": 75,
+  "detected_bug_ids": [
+    "CA-B1",
+    "CA-B2",
+    "CA-B3",
+    "CA-B4",
+    "CA-B5"
+  ],
+  "total_known_bugs": 5,
+  "bug_recall": 100.0,
+  "tp_test_count": 25,
+  "fp_test_count": 0,
+  "whitewashed_test_count": 1,
+  "tn_test_count": 68,
+  "tp_details": [
+    {
+      "nodeid": "test_eval.py::test_decimal_point_only_once_per_operand",
+      "attributed_bugs": [
+        "CA-B5"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_delete_last_reverts_operator_completely",
+      "attributed_bugs": [
+        "CA-B5"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_delete_last_then_new_operator_produces_valid_expression",
+      "attributed_bugs": [
+        "CA-B5"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_implicit_mul_number_e",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_implicit_mul_number_function",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_implicit_mul_number_paren",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_implicit_mul_number_paren_via_input_and_calculate",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_implicit_mul_number_pi",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_implicit_mul_number_pi_via_input_and_calculate",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_implicit_mul_number_sqrt_via_input_and_calculate",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_implicit_mul_paren_paren",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_implicit_mul_parens_parens_via_input_and_calculate",
+      "attributed_bugs": [
+        "CA-B4"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_initial_negative_number_via_operator",
+      "attributed_bugs": [
+        "CA-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_nested_abs_sin_180",
+      "attributed_bugs": [
+        "CA-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_operator_after_calculate_continues_expression",
+      "attributed_bugs": [
+        "CA-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_operator_after_calculate_with_multiplication",
+      "attributed_bugs": [
+        "CA-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_scientific_notation_1e3_evaluates_to_1000",
+      "attributed_bugs": [
+        "CA-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_scientific_notation_calculate_displays_1000",
+      "attributed_bugs": [
+        "CA-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_scientific_notation_negative_exponent_lowercase",
+      "attributed_bugs": [
+        "CA-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_sin_cos_90_via_calculate_not_error",
+      "attributed_bugs": [
+        "CA-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_sin_of_cos_90_deg_nested_float_with_e17",
+      "attributed_bugs": [
+        "CA-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_tan_270_deg_raises",
+      "attributed_bugs": [
+        "CA-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_tan_90_deg_calculate_sets_error_display",
+      "attributed_bugs": [
+        "CA-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_tan_90_deg_raises",
+      "attributed_bugs": [
+        "CA-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_tan_rad_mode_singularity_raises",
+      "attributed_bugs": [
+        "CA-B3"
+      ]
+    }
+  ],
+  "fp_nodes": [],
+  "whitewashed_nodes": [
+    "test_eval.py::test_operator_at_start_initializes_history"
+  ],
+  "rounds_executed": 4,
+  "termination_reason": "dual_metric_stagnation",
+  "total_tokens": 180867,
+  "total_elapsed_sec": 493.63,
+  "quarantined_count": 25
+}
