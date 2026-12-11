@@ -76,6 +76,7 @@ class RoundTrace:
     llm_tokens_this_round: int
     elapsed_sec: float
     notes: str = ""
+    rolled_back: bool = False
 
 
 @dataclass
@@ -221,7 +222,17 @@ class SpecMutAgentController:
         round_traces: List[RoundTrace] = []
 
         # Helper to record trace
-        def _log_trace(r_idx: int, action: str, er: ExecutionResult, mut_score: Optional[float], surv_cnt: int, tok_delta: int, dt: float, notes: str) -> None:
+        def _log_trace(
+            r_idx: int,
+            action: str,
+            er: ExecutionResult,
+            mut_score: Optional[float],
+            surv_cnt: int,
+            tok_delta: int,
+            dt: float,
+            notes: str,
+            rolled_back: bool = False,
+        ) -> None:
             tr = RoundTrace(
                 round_idx=r_idx,
                 action=action,
@@ -238,6 +249,7 @@ class SpecMutAgentController:
                 llm_tokens_this_round=tok_delta,
                 elapsed_sec=round(dt, 2),
                 notes=notes,
+                rolled_back=rolled_back,
             )
             round_traces.append(tr)
             with open(trajectory_path, "a", encoding="utf-8") as f:
@@ -363,10 +375,12 @@ class SpecMutAgentController:
         best_pool_metric = (-1.0, -1.0, -1)
         surviving_mutants_for_prompt: List[Dict] = []
         last_mut_score: Optional[float] = None
+        next_r_t0 = r1_t0
+        next_tok_b = tokens_before
 
         for r_idx in range(1, self.max_rounds + 1):
-            r_t0 = time.perf_counter() if r_idx > 1 else r1_t0
-            tok_b = self.llm.tracker.total_tokens if r_idx > 1 else tokens_before
+            r_t0 = next_r_t0
+            tok_b = next_tok_b
 
             # Run Oracle Guard on any SPEC_ASSERTION_FAILURE if test_code parses cleanly
             repairable_failures: List[TestCaseFailure] = []
@@ -438,11 +452,15 @@ class SpecMutAgentController:
                 surviving_mutants_for_prompt = []
 
             # Monotonic Passing-Pool Rollback Guard: never let a syntax-broken or regressed round clobber verified progress
+            rolled_back = False
+            rollback_reason = ""
             if (not clean_exec.syntax_valid or clean_exec.passed_count == 0) and best_passing_code and best_clean_exec is not None:
                 passing_code = best_passing_code
                 clean_exec = best_clean_exec
                 surviving_mutants_for_prompt = best_surviving_mutants
                 mut_score_this_round = best_mut_score
+                rolled_back = True
+                rollback_reason = "syntax_invalid_or_empty"
                 reflexion_notes.append(
                     f"Round {r_idx}: Rolled back syntax-invalid/empty output to best verified passing pool (BranchCov={clean_exec.branch_coverage}%, MutScore={mut_score_this_round}%)."
                 )
@@ -464,10 +482,15 @@ class SpecMutAgentController:
                     clean_exec = best_clean_exec
                     surviving_mutants_for_prompt = best_surviving_mutants
                     mut_score_this_round = best_mut_score
+                    rolled_back = True
+                    rollback_reason = "metric_regression"
                     reflexion_notes.append(
                         f"Round {r_idx}: Rolled back regressed suite to best verified passing pool (BranchCov={clean_exec.branch_coverage}%, MutScore={mut_score_this_round}%)."
                     )
 
+            trace_notes = f"Quarantined={len(quarantined)}, MutScore={mut_score_this_round}, BranchCov={clean_exec.branch_coverage}%"
+            if rolled_back:
+                trace_notes += f", RolledBack={rollback_reason}"
             _log_trace(
                 r_idx,
                 "v2_initial_and_triage" if r_idx == 1 else "v2_dual_guided_step",
@@ -476,7 +499,8 @@ class SpecMutAgentController:
                 len(surviving_mutants_for_prompt),
                 self.llm.tracker.total_tokens - tok_b,
                 time.perf_counter() - r_t0,
-                f"Quarantined={len(quarantined)}, MutScore={mut_score_this_round}, BranchCov={clean_exec.branch_coverage}%",
+                trace_notes,
+                rolled_back=rolled_back,
             )
 
             # Check termination conditions
@@ -522,7 +546,9 @@ class SpecMutAgentController:
                 current_code = passing_code
                 break
 
-            # Generate next round improvements
+            # Generate next round improvements (attribute tokens/time to the upcoming round)
+            next_r_t0 = time.perf_counter()
+            next_tok_b = self.llm.tracker.total_tokens
             exec_sum = (
                 f"Active clean suite: Passed {clean_exec.passed_count}/{clean_exec.total_tests}, "
                 f"Stmt Cov: {clean_exec.statement_coverage}%, Branch Cov: {clean_exec.branch_coverage}%, "

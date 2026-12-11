@@ -188,3 +188,55 @@ def test_oracle_guard_all_tests_quarantined(tmp_path):
     assert "def test_normal_day" in final_code
     assert "def test_only_bug" in final_code
 
+
+def test_v2_round_tokens_sum_to_total_and_logs_rollback(tmp_path):
+    """Verify per-round LLM tokens telescope to summary total_tokens and rollback events set rolled_back."""
+    import json
+    from agent.controller import SpecMutAgentController
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+            self.step = 0
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.step += 1
+            tok_map = {1: 100, 2: 150, 3: 200}
+            tok = tok_map[self.step]
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=tok // 2, completion_tokens=tok - tok // 2, total_tokens=tok))
+            if self.step == 1:
+                code = (
+                    "```python\n"
+                    "from sut.next_date import next_date\n\n"
+                    "def test_r1_pass():\n"
+                    "    assert next_date(2024, 3, 1) == '2024-03-02'\n"
+                    "```"
+                )
+            elif self.step == 2:
+                code = (
+                    "```python\n"
+                    "from sut.next_date import next_date\n\n"
+                    "def test_r1_pass():\n"
+                    "    assert next_date(2024, 3, 1) == '2024-03-02'\n\n"
+                    "def test_r2_pass():\n"
+                    "    assert next_date(2024, 2, 28) == '2024-02-29'\n"
+                    "```"
+                )
+            else:
+                code = "```python\ndef test_broken(:\n    pass\n```"
+            return TupleResult(content=code, stats=self.tracker.calls[-1])
+
+    ctrl = SpecMutAgentController(llm=_FakeLLM(), max_rounds=3, mutation_budget=5)
+    res = ctrl.run(sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path)
+
+    assert len(res.round_traces) == 3
+    assert [t["llm_tokens_this_round"] for t in res.round_traces] == [100, 150, 200]
+    assert sum(t["llm_tokens_this_round"] for t in res.round_traces) == res.token_usage["total_tokens"] == 450
+    assert res.round_traces[0]["rolled_back"] is False
+    assert res.round_traces[2]["rolled_back"] is True
+    assert "RolledBack=syntax_invalid_or_empty" in res.round_traces[2]["notes"]
+
+    saved_traces = [json.loads(line) for line in (tmp_path / "trajectory.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert saved_traces == res.round_traces
+

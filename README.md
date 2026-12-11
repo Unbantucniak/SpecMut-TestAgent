@@ -71,6 +71,7 @@ python experiments/run_all_experiments.py
 ## Experimental Results (Single-run per config×SUT, `deepseek-flash`, `temperature=0.2`, R=5, MutBudget=80)
 
 > `order_processor.py` and `calculator.py` retain the original course source files unchanged; `next_date.py` retains all 3 planted defect behaviors with bug-spoiler source comments removed prior to evaluation. Each `(mode × SUT)` row below reports one controlled run.
+> Note: `agent/controller.py` now attributes every generation/judge LLM call to its corresponding round in `trajectory.jsonl` (so per-round tokens sum to `summary.json` `token_usage.total_tokens`) and logs a per-round `rolled_back` boolean; saved historical artifacts under `results/` predate that trace-logging patch (`summary.json` totals remain authoritative).
 
 | SUT | Method | Stmt% | Branch% | Mut% | Bugs (TP) | FP | Whitewashed |
 |---|---|---:|---:|---:|---:|---:|---:|
