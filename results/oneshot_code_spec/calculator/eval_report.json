@@ -9,9 +9,9 @@
   "executable_rate": 100.0,
   "statement_coverage": 95.38,
   "branch_coverage": 87.14,
-  "mutation_score": 74.67,
-  "mutants_killed": 56,
-  "mutants_total": 75,
+  "mutation_score": 75.0,
+  "mutants_killed": 60,
+  "mutants_total": 80,
   "detected_bug_ids": [
     "CA-B1",
     "CA-B2",

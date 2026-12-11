@@ -413,37 +413,40 @@ def run_mutation_feedback(
 
 def split_test_functions(test_code: str) -> Tuple[str, Dict[str, str]]:
     """
-    Parse a pytest module into (header_prefix, {test_func_name: source_code}).
-    Used by Oracle Guard and test-merging to cleanly preserve passing tests and
-    quarantine spec-backed bug-exposing tests without LLM whitewashing.
+    Parse a pytest module into (header_and_helpers, {test_func_name: source_code}).
+    Preserves all non-test top-level statements (imports, fixtures, constants, helper
+    functions/classes) even when defined between or after test functions, while isolating
+    `test_*` functions cleanly for Oracle Guard and final suite reassembly.
     """
     tree = ast.parse(test_code)
     lines = test_code.splitlines(keepends=True)
-    header_parts: List[str] = []
+    header_blocks: List[str] = []
     funcs: Dict[str, str] = {}
-    last_end = 0
+
+    if tree.body:
+        first_node = tree.body[0]
+        first_start = min((d.lineno - 1 for d in getattr(first_node, "decorator_list", [])), default=first_node.lineno - 1)
+        leading = "".join(lines[:first_start]).strip()
+        if leading:
+            header_blocks.append(leading)
+
     for node in tree.body:
-        if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
-            start = node.lineno - 1
-            if node.decorator_list:
-                start = min(d.lineno - 1 for d in node.decorator_list)
-            end = node.end_lineno
-            if start > last_end and not funcs:
-                header_parts.append("".join(lines[last_end:start]))
-            funcs[node.name] = "".join(lines[start:end])
-            last_end = end
-        elif not funcs:
-            # Top-level imports, helpers, constants before first test function
-            pass
+        start = node.lineno - 1
+        decs = getattr(node, "decorator_list", None)
+        if decs:
+            start = min(d.lineno - 1 for d in decs)
+        end = node.end_lineno
+        snippet = "".join(lines[start:end])
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+            funcs[node.name] = snippet
+        else:
+            if snippet.strip():
+                header_blocks.append(snippet.rstrip())
+
     if not funcs:
         return test_code, {}
-    # Capture any helper functions/constants between test functions if present
-    header = "".join(lines[: (min(
-        (min([d.lineno - 1 for d in n.decorator_list], default=n.lineno - 1))
-        for n in tree.body
-        if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")
-    ))])
-    return header.rstrip() + "\n\n", funcs
+    header = "\n\n".join(b.rstrip() for b in header_blocks if b.strip())
+    return (header + "\n\n") if header else "", funcs
 
 
 def assemble_test_module(header: str, funcs: Dict[str, str]) -> str:

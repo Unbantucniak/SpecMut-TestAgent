@@ -221,7 +221,13 @@ class SpecMutAgentController:
         reflexion_notes: List[str] = []
         round_traces: List[RoundTrace] = []
 
-        # Helper to record trace
+        # Helper to record trace & save per-round test snapshots for auditability
+        rounds_dir = output_dir / "rounds"
+        rounds_dir.mkdir(parents=True, exist_ok=True)
+
+        def _save_round_snapshot(r_idx: int, code: str) -> None:
+            (rounds_dir / f"round_{r_idx}.py").write_text(code, encoding="utf-8")
+
         def _log_trace(
             r_idx: int,
             action: str,
@@ -291,8 +297,11 @@ class SpecMutAgentController:
             return summary
 
         # Iterative modes (v1 or v2)
+        if not is_iterative:
+            _save_round_snapshot(1, current_code)
         if not is_v2:
             # Round 1 trace for v1
+            _save_round_snapshot(1, current_code)
             _log_trace(
                 1,
                 "initial_generate",
@@ -322,6 +331,7 @@ class SpecMutAgentController:
                 prompt = build_v1_iteration_prompt(sut_name, current_code, exec_sum, uncov, fail_txt)
                 resp = self.llm.chat(sys_prompt, prompt)
                 current_code = extract_python_code(resp.content)
+                _save_round_snapshot(r_idx, current_code)
                 exec_res = run_pytest_coverage(current_code, sut_name)
                 _log_trace(
                     r_idx,
@@ -381,6 +391,7 @@ class SpecMutAgentController:
         for r_idx in range(1, self.max_rounds + 1):
             r_t0 = next_r_t0
             tok_b = next_tok_b
+            _save_round_snapshot(r_idx, current_code)
 
             # Run Oracle Guard on any SPEC_ASSERTION_FAILURE if test_code parses cleanly
             repairable_failures: List[TestCaseFailure] = []
@@ -389,24 +400,37 @@ class SpecMutAgentController:
             else:
                 header, func_map = "", {}
 
+            # Strip any already-quarantined test names if the LLM tried to reintroduce/whitewash them
+            reintroduced: List[str] = []
+            for qname in list(func_map.keys()):
+                if qname in quarantined:
+                    func_map.pop(qname, None)
+                    reintroduced.append(qname)
+
             newly_quarantined: List[str] = []
             for f in exec_res.failures:
-                if f.category == "SPEC_ASSERTION_FAILURE" and f.test_name in func_map:
-                    verdict, clause, reason = self._judge_spec_failure(
-                        sut_name, spec_text, f.test_name, func_map[f.test_name], f
-                    )
-                    if verdict == "SUT_DEFECT":
-                        if f.test_name not in quarantined:
-                            quarantined[f.test_name] = QuarantinedBugTest(
-                                test_name=f.test_name,
-                                source_code=func_map[f.test_name],
+                base_name = f.test_name.split("[", 1)[0]
+                if f.category == "SPEC_ASSERTION_FAILURE":
+                    if base_name in quarantined:
+                        func_map.pop(base_name, None)
+                        continue
+                    if base_name in func_map:
+                        verdict, clause, reason = self._judge_spec_failure(
+                            sut_name, spec_text, base_name, func_map[base_name], f
+                        )
+                        if verdict == "SUT_DEFECT":
+                            quarantined[base_name] = QuarantinedBugTest(
+                                test_name=base_name,
+                                source_code=func_map[base_name],
                                 spec_clause=clause,
                                 reason=reason,
                                 failure_message=f.message,
                             )
-                            newly_quarantined.append(f.test_name)
-                        # Remove from active regression pool so LLM never whitewashes it
-                        func_map.pop(f.test_name, None)
+                            newly_quarantined.append(base_name)
+                            # Remove from active regression pool so LLM never whitewashes it
+                            func_map.pop(base_name, None)
+                        else:
+                            repairable_failures.append(f)
                     else:
                         repairable_failures.append(f)
                 else:
@@ -417,13 +441,13 @@ class SpecMutAgentController:
                     f"Round {r_idx}: Oracle Guard quarantined {len(newly_quarantined)} genuine SUT defect test(s): {', '.join(newly_quarantined)}."
                 )
 
-            # Reassemble clean non-quarantined suite if any bug tests were quarantined
-            if newly_quarantined:
+            # Reassemble clean non-quarantined suite if any bug tests were quarantined or reintroduced
+            if newly_quarantined or reintroduced:
                 if func_map:
                     passing_code = assemble_test_module(header, func_map)
                     clean_exec = run_pytest_coverage(passing_code, sut_name)
                 else:
-                    passing_code = header.rstrip() + "\n"
+                    passing_code = header.rstrip() + "\n" if header.strip() else ""
                     clean_exec = ExecutionResult(
                         sut_name=sut_name,
                         syntax_valid=True,
@@ -577,11 +601,10 @@ class SpecMutAgentController:
         if quarantined:
             header, final_map = split_test_functions(anchor_code) if (anchor_code and check_syntax(anchor_code)[0]) else (f"{IMPORT_HINT[sut_name]}\nimport pytest\n\n", {})
             for qname, qobj in quarantined.items():
-                if qname not in final_map:
-                    final_map[qname] = (
-                        f"# [Oracle Guard: Confirmed SUT Defect | {qobj.spec_clause}]\n"
-                        + qobj.source_code.strip()
-                    )
+                final_map[qname] = (
+                    f"# [Oracle Guard: Confirmed SUT Defect | {qobj.spec_clause}]\n"
+                    + qobj.source_code.strip()
+                )
             final_delivered_code = assemble_test_module(header, final_map)
         else:
             final_delivered_code = anchor_code

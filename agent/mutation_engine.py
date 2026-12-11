@@ -134,10 +134,27 @@ class _MutantCollector(ast.NodeVisitor):
             op_type = type(node.op)
             if op_type in aor_map:
                 new_cls, sym = aor_map[op_type]
-                key = (node.lineno, node.col_offset, "AOR")
-                def _apply(tree: ast.AST, target_line=node.lineno, target_col=node.col_offset, cls=new_cls) -> bool:
+                end_line = getattr(node, "end_lineno", -1)
+                end_col = getattr(node, "end_col_offset", -1)
+                key = (node.lineno, node.col_offset, end_col, "AOR")
+                def _apply(
+                    tree: ast.AST,
+                    target_line=node.lineno,
+                    target_col=node.col_offset,
+                    target_end_line=end_line,
+                    target_end_col=end_col,
+                    orig_op=op_type,
+                    cls=new_cls,
+                ) -> bool:
                     for n in ast.walk(tree):
-                        if isinstance(n, ast.BinOp) and getattr(n, "lineno", -1) == target_line and getattr(n, "col_offset", -1) == target_col:
+                        if (
+                            isinstance(n, ast.BinOp)
+                            and type(n.op) is orig_op
+                            and getattr(n, "lineno", -1) == target_line
+                            and getattr(n, "col_offset", -1) == target_col
+                            and getattr(n, "end_lineno", -1) == target_end_line
+                            and getattr(n, "end_col_offset", -1) == target_end_col
+                        ):
                             n.op = cls()
                             return True
                     return False
@@ -146,12 +163,30 @@ class _MutantCollector(ast.NodeVisitor):
 
     def visit_BoolOp(self, node: ast.BoolOp) -> None:
         if self.in_function > 0:
-            new_cls = ast.Or if isinstance(node.op, ast.And) else ast.And
+            op_type = type(node.op)
+            new_cls = ast.Or if op_type is ast.And else ast.And
             sym = "or" if new_cls is ast.Or else "and"
-            key = (node.lineno, node.col_offset, "LCR")
-            def _apply(tree: ast.AST, target_line=node.lineno, target_col=node.col_offset, cls=new_cls) -> bool:
+            end_line = getattr(node, "end_lineno", -1)
+            end_col = getattr(node, "end_col_offset", -1)
+            key = (node.lineno, node.col_offset, end_col, "LCR")
+            def _apply(
+                tree: ast.AST,
+                target_line=node.lineno,
+                target_col=node.col_offset,
+                target_end_line=end_line,
+                target_end_col=end_col,
+                orig_op=op_type,
+                cls=new_cls,
+            ) -> bool:
                 for n in ast.walk(tree):
-                    if isinstance(n, ast.BoolOp) and getattr(n, "lineno", -1) == target_line and getattr(n, "col_offset", -1) == target_col:
+                    if (
+                        isinstance(n, ast.BoolOp)
+                        and type(n.op) is orig_op
+                        and getattr(n, "lineno", -1) == target_line
+                        and getattr(n, "col_offset", -1) == target_col
+                        and getattr(n, "end_lineno", -1) == target_end_line
+                        and getattr(n, "end_col_offset", -1) == target_end_col
+                    ):
                         n.op = cls()
                         return True
                 return False
@@ -214,11 +249,12 @@ class ASTMutationEngine:
 
     def generate_mutants(self, source_code: str, filename: str = "sut.py") -> List[Mutant]:
         tree = ast.parse(source_code)
+        canonical_orig = ast.unparse(tree)
         collector = _MutantCollector()
         collector.visit(tree)
 
         # Deterministic sort and balanced sampling across operator families if > max_mutants
-        sites = sorted(collector.sites, key=lambda x: (x[1][0], x[1][1], x[0]))
+        sites = sorted(collector.sites, key=lambda x: (x[1][0], x[1][1], x[0], x[1]))
         if len(sites) > self.max_mutants:
             # Round-robin across operators to retain diversity while capping cost
             buckets: Dict[str, List] = {}
@@ -229,10 +265,10 @@ class ASTMutationEngine:
                 for op in sorted(buckets.keys()):
                     if buckets[op] and len(selected) < self.max_mutants:
                         selected.append(buckets[op].pop(0))
-            sites = sorted(selected, key=lambda x: (x[1][0], x[1][1], x[0]))
+            sites = sorted(selected, key=lambda x: (x[1][0], x[1][1], x[0], x[1]))
 
         mutants: List[Mutant] = []
-        seen_sources: Set[str] = {source_code}
+        seen_sources: Set[str] = {source_code, canonical_orig}
         for idx, (op, key, desc, apply_fn) in enumerate(sites, start=1):
             mut_tree = copy.deepcopy(tree)
             if not apply_fn(mut_tree):
@@ -246,7 +282,7 @@ class ASTMutationEngine:
             if mut_src in seen_sources:
                 continue
             seen_sources.add(mut_src)
-            diff = _unified_diff(source_code, mut_src, filename)
+            diff = _unified_diff(canonical_orig, mut_src, filename)
             mutants.append(
                 Mutant(
                     mutant_id=f"M{idx:03d}",
@@ -326,7 +362,7 @@ class ASTMutationEngine:
         timeout_sec: float,
         work_parent: Path,
     ) -> Tuple[str, str]:
-        """Returns (mutant_id, status) where status in {'KILLED', 'SURVIVED', 'TIMEOUT'}."""
+        """Returns (mutant_id, status) where status in {'KILLED', 'SURVIVED', 'TIMEOUT', 'ERROR'}."""
         tmp_dir = Path(tempfile.mkdtemp(prefix=f"mut_{mutant.mutant_id}_", dir=str(work_parent)))
         try:
             sut_pkg = tmp_dir / "sut"
@@ -364,7 +400,7 @@ class ASTMutationEngine:
         except subprocess.TimeoutExpired:
             return mutant.mutant_id, "TIMEOUT"
         except Exception:
-            return mutant.mutant_id, "KILLED"
+            return mutant.mutant_id, "ERROR"
         finally:
             shutil.rmtree(tmp_dir, ignore_errors=True)
 

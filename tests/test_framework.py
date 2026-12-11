@@ -240,3 +240,124 @@ def test_v2_round_tokens_sum_to_total_and_logs_rollback(tmp_path):
     saved_traces = [json.loads(line) for line in (tmp_path / "trajectory.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     assert saved_traces == res.round_traces
 
+
+def test_quarantined_test_not_overwritten_by_same_name_whitewash(tmp_path):
+    """If the LLM re-emits a quarantined test name with a whitewashed assertion, final merge restores the frozen defect test."""
+    from pathlib import Path
+    from agent.controller import SpecMutAgentController
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+    from agent.tools import run_pytest_coverage
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+            self.step = 0
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.step += 1
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            if "Oracle Judge" in system_prompt:
+                return TupleResult(
+                    content='{"verdict":"SUT_DEFECT","spec_clause":"Century leap year","reason":"2000 is leap."}',
+                    stats=self.tracker.calls[-1],
+                )
+            if self.step == 1:
+                code = (
+                    "```python\n"
+                    "from sut.next_date import next_date\n\n"
+                    "def test_century_leap():\n"
+                    "    assert next_date(2000, 2, 28) == '2000-02-29'\n"
+                    "```"
+                )
+            else:
+                code = (
+                    "```python\n"
+                    "from sut.next_date import next_date\n\n"
+                    "def test_century_leap():\n"
+                    "    assert next_date(2000, 2, 28) == '2000-03-01'\n\n"
+                    "def test_regular_day():\n"
+                    "    assert next_date(2024, 3, 1) == '2024-03-02'\n"
+                    "```"
+                )
+            return TupleResult(content=code, stats=self.tracker.calls[-1])
+
+    ctrl = SpecMutAgentController(llm=_FakeLLM(), max_rounds=2, mutation_budget=10)
+    ctrl.run(sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path)
+    final_code = (tmp_path / "test_next_date_generated.py").read_text(encoding="utf-8")
+    assert "'2000-02-29'" in final_code
+    assert "'2000-03-01'" not in final_code
+    # Must fail on buggy SUT (defect exposed) and pass 100% on fixed reference
+    assert run_pytest_coverage(final_code, "next_date").failed_count == 1
+    ref_exec = run_pytest_coverage(final_code, "next_date", sut_dir=Path(__file__).resolve().parent.parent / "benchmarks" / "reference_fixed")
+    assert ref_exec.passed_count == 2 and ref_exec.failed_count == 0
+    # Per-round snapshots must exist for auditability
+    assert (tmp_path / "rounds" / "round_1.py").exists()
+    assert (tmp_path / "rounds" / "round_2.py").exists()
+
+
+def test_oracle_guard_handles_parametrized_and_trailing_helpers(tmp_path):
+    """Parametrized tests trigger Oracle Judge via base name, and trailing helpers survive split/reassembly."""
+    from agent.controller import SpecMutAgentController
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+            self.judge_calls = 0
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            if "Oracle Judge" in system_prompt:
+                self.judge_calls += 1
+                return TupleResult(
+                    content='{"verdict":"SUT_DEFECT","spec_clause":"Century leap","reason":"2000 is leap."}',
+                    stats=self.tracker.calls[-1],
+                )
+            code = (
+                "```python\n"
+                "import pytest\n"
+                "from sut.next_date import next_date\n\n"
+                "def test_normal():\n"
+                "    y, m, d = _build_date()\n"
+                "    assert next_date(y, m, d) == '2024-03-02'\n\n"
+                "@pytest.mark.parametrize('year,expected', [(2000, '2000-02-29')])\n"
+                "def test_leap_param(year, expected):\n"
+                "    assert next_date(year, 2, 28) == expected\n\n"
+                "def _build_date():\n"
+                "    return (2024, 3, 1)\n"
+                "```"
+            )
+            return TupleResult(content=code, stats=self.tracker.calls[-1])
+
+    fake = _FakeLLM()
+    ctrl = SpecMutAgentController(llm=fake, max_rounds=1, mutation_budget=5)
+    res = ctrl.run(sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path)
+    assert fake.judge_calls == 1
+    assert len(res.quarantined_bugs) == 1 and res.quarantined_bugs[0]["test_name"] == "test_leap_param"
+    final_code = (tmp_path / "test_next_date_generated.py").read_text(encoding="utf-8")
+    assert "def _build_date():" in final_code
+    assert "@pytest.mark.parametrize" in final_code
+
+
+def test_mutant_diffs_show_actual_change_and_no_identity_mutants():
+    """Verify AST mutants contain zero identity mutants and every diff snippet displays the real mutation."""
+    import ast
+    from pathlib import Path
+    from agent.mutation_engine import ASTMutationEngine
+
+    eng = ASTMutationEngine(max_mutants=80)
+    sut_dir = Path(__file__).resolve().parent.parent / "sut"
+    for sut in ("order_processor.py", "calculator.py", "next_date.py"):
+        src = (sut_dir / sut).read_text(encoding="utf-8")
+        canon = ast.unparse(ast.parse(src))
+        muts = eng.generate_mutants(src, sut)
+        assert muts
+        identical = [m.mutant_id for m in muts if m.mutated_source == canon]
+        assert identical == [], f"{sut} produced identity mutants: {identical}"
+        diffs = [m.diff_snippet for m in muts]
+        for m in muts:
+            diff_lines = m.diff_snippet.splitlines()
+            assert any(ln.startswith("-") and not ln.startswith("---") for ln in diff_lines), f"Missing '-' hunk in {sut}/{m.mutant_id}"
+            assert any(ln.startswith("+") and not ln.startswith("+++") for ln in diff_lines), f"Missing '+' hunk in {sut}/{m.mutant_id}"
+        assert len(set(diffs)) == len(diffs), f"Duplicate diffs detected in {sut}"
+
