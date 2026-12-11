@@ -62,7 +62,7 @@ python experiments/run_baselines.py
 cp .env.example .env
 # Edit .env with LLM_API_KEY, LLM_BASE_URL, LLM_MODEL
 
-# 3. Run single-module live demo, replay saved trace, or run full 5-mode ablation suite
+# 3. Run single-module live demo, replay saved trace, or run full 5-mode evaluation suite
 python demo.py --sut order_processor --mode v2_specmut_code_spec
 python demo.py --replay --sut order_processor --mode v2_specmut_code_spec
 python experiments/run_all_experiments.py
@@ -70,7 +70,7 @@ python experiments/run_all_experiments.py
 
 ## Experimental Results (Single-run per config×SUT, `deepseek-flash`, `temperature=0.2`, R=5, MutBudget=80)
 
-> All benchmark SUTs are cleaned of bug-spoiler source comments prior to evaluation. Each `(mode × SUT)` row below reports one controlled run.
+> `order_processor.py` and `calculator.py` retain the original course source files unchanged; `next_date.py` retains all 3 planted defect behaviors with bug-spoiler source comments removed prior to evaluation. Each `(mode × SUT)` row below reports one controlled run.
 
 | SUT | Method | Stmt% | Branch% | Mut% | Bugs (TP) | FP | Whitewashed |
 |---|---|---:|---:|---:|---:|---:|---:|
