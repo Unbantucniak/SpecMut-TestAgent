@@ -2,9 +2,9 @@
   "sut_name": "next_date",
   "suite_label": "v2_specmut_code_spec",
   "syntax_valid": true,
-  "total_tests": 83,
-  "passed_on_buggy": 70,
-  "failed_on_buggy": 13,
+  "total_tests": 84,
+  "passed_on_buggy": 66,
+  "failed_on_buggy": 18,
   "error_count": 0,
   "executable_rate": 100.0,
   "statement_coverage": 100.0,
@@ -19,37 +19,25 @@
   ],
   "total_known_bugs": 3,
   "bug_recall": 100.0,
-  "tp_test_count": 13,
+  "tp_test_count": 18,
   "fp_test_count": 0,
   "whitewashed_test_count": 0,
-  "tn_test_count": 70,
+  "tn_test_count": 66,
   "tp_details": [
     {
-      "nodeid": "test_eval.py::test_1582_10_05_is_invalid",
+      "nodeid": "test_eval.py::test_days_in_month_feb_century_leap_1600",
       "attributed_bugs": [
-        "ND-B1"
+        "ND-B2"
       ]
     },
     {
-      "nodeid": "test_eval.py::test_1582_10_06_is_invalid",
+      "nodeid": "test_eval.py::test_days_in_month_feb_century_leap_2000",
       "attributed_bugs": [
-        "ND-B1"
+        "ND-B2"
       ]
     },
     {
-      "nodeid": "test_eval.py::test_1582_10_10_is_invalid",
-      "attributed_bugs": [
-        "ND-B1"
-      ]
-    },
-    {
-      "nodeid": "test_eval.py::test_1582_10_14_is_invalid",
-      "attributed_bugs": [
-        "ND-B1"
-      ]
-    },
-    {
-      "nodeid": "test_eval.py::test_days_in_month_february_century_leap_2000",
+      "nodeid": "test_eval.py::test_days_in_month_feb_century_leap_2400",
       "attributed_bugs": [
         "ND-B2"
       ]
@@ -73,33 +61,75 @@
       ]
     },
     {
-      "nodeid": "test_eval.py::test_next_date_century_leap_1600_feb_28_to_feb_29",
+      "nodeid": "test_eval.py::test_next_date_1582_10_05_is_invalid",
       "attributed_bugs": [
-        "ND-B2"
+        "ND-B1"
       ]
     },
     {
-      "nodeid": "test_eval.py::test_next_date_century_leap_2000_feb_28_to_feb_29",
+      "nodeid": "test_eval.py::test_next_date_1582_10_06_is_invalid",
       "attributed_bugs": [
-        "ND-B2"
+        "ND-B1"
       ]
     },
     {
-      "nodeid": "test_eval.py::test_next_date_century_leap_2000_feb_29_to_mar_01",
+      "nodeid": "test_eval.py::test_next_date_1582_10_10_is_invalid",
       "attributed_bugs": [
-        "ND-B2"
+        "ND-B1"
       ]
     },
     {
-      "nodeid": "test_eval.py::test_next_date_century_leap_2400_feb_28_to_feb_29",
+      "nodeid": "test_eval.py::test_next_date_1582_10_13_is_invalid",
       "attributed_bugs": [
-        "ND-B2"
+        "ND-B1"
       ]
     },
     {
-      "nodeid": "test_eval.py::test_next_date_rejects_maximum_date_5000_12_31",
+      "nodeid": "test_eval.py::test_next_date_1582_10_14_is_invalid",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_5000_12_31_raises_value_error",
       "attributed_bugs": [
         "ND-B3"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_feb_28_leap_century_1600_returns_feb_29",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_feb_28_leap_century_2000_returns_feb_29",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_feb_28_leap_century_2400_returns_feb_29",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_feb_29_leap_century_1600_returns_mar_1",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_feb_29_leap_century_2000_returns_mar_1",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_feb_29_leap_century_2400_returns_mar_1",
+      "attributed_bugs": [
+        "ND-B2"
       ]
     }
   ],
@@ -107,7 +137,7 @@
   "whitewashed_nodes": [],
   "rounds_executed": 4,
   "termination_reason": "dual_metric_stagnation",
-  "total_tokens": 113226,
-  "total_elapsed_sec": 363.98,
-  "quarantined_count": 13
+  "total_tokens": 148260,
+  "total_elapsed_sec": 530.52,
+  "quarantined_count": 18
 }

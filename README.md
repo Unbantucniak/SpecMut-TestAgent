@@ -68,7 +68,9 @@ python demo.py --replay --sut order_processor --mode v2_specmut_code_spec
 python experiments/run_all_experiments.py
 ```
 
-## Experimental Results (`deepseek-flash`, R=5, MutBudget=80)
+## Experimental Results (Single-run per config×SUT, `deepseek-flash`, `temperature=0.2`, R=5, MutBudget=80)
+
+> All benchmark SUTs are cleaned of bug-spoiler source comments prior to evaluation. Each `(mode × SUT)` row below reports one controlled run.
 
 | SUT | Method | Stmt% | Branch% | Mut% | Bugs (TP) | FP | Whitewashed |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -82,7 +84,7 @@ python experiments/run_all_experiments.py
 | `calculator` | **`v2_specmut_code_spec`** | **99.4** | **97.1** | **85.3** | **5/5** | **0** | **1** |
 | `next_date` | `random_baseline` | 80.7 | 75.0 | 0.0 | 0/3 | 0 | 0 |
 | `next_date` | `manual_course` | 96.8 | 95.8 | 74.6 | 3/3 | 0 | 0 |
-| `next_date` | `v1_cov_code_spec` | 100.0 | 100.0 | 91.0 | 3/3 | 0 | 0 |
+| `next_date` | `v1_cov_code_spec` | 100.0 | 100.0 | 83.6 | 1/3 | 0 | 0 |
 | `next_date` | **`v2_specmut_code_spec`** | **100.0** | **100.0** | **92.5** | **3/3** | **0** | **0** |
 
 ### CLI Replay Demo

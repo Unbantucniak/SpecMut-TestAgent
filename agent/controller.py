@@ -404,9 +404,21 @@ class SpecMutAgentController:
                 )
 
             # Reassemble clean non-quarantined suite if any bug tests were quarantined
-            if newly_quarantined and func_map:
-                passing_code = assemble_test_module(header, func_map)
-                clean_exec = run_pytest_coverage(passing_code, sut_name)
+            if newly_quarantined:
+                if func_map:
+                    passing_code = assemble_test_module(header, func_map)
+                    clean_exec = run_pytest_coverage(passing_code, sut_name)
+                else:
+                    passing_code = header.rstrip() + "\n"
+                    clean_exec = ExecutionResult(
+                        sut_name=sut_name,
+                        syntax_valid=True,
+                        returncode=5,
+                        total_tests=0,
+                        passed_count=0,
+                        failed_count=0,
+                        error_count=0,
+                    )
             else:
                 passing_code = current_code
                 clean_exec = exec_res

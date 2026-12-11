@@ -2,15 +2,15 @@
   "sut_name": "next_date",
   "suite_label": "oneshot_code_spec",
   "syntax_valid": true,
-  "total_tests": 54,
-  "passed_on_buggy": 43,
+  "total_tests": 79,
+  "passed_on_buggy": 68,
   "failed_on_buggy": 11,
   "error_count": 0,
   "executable_rate": 100.0,
-  "statement_coverage": 96.77,
-  "branch_coverage": 95.83,
-  "mutation_score": 86.57,
-  "mutants_killed": 58,
+  "statement_coverage": 100.0,
+  "branch_coverage": 100.0,
+  "mutation_score": 91.04,
+  "mutants_killed": 61,
   "mutants_total": 67,
   "detected_bug_ids": [
     "ND-B1",
@@ -22,72 +22,72 @@
   "tp_test_count": 11,
   "fp_test_count": 0,
   "whitewashed_test_count": 0,
-  "tn_test_count": 43,
+  "tn_test_count": 68,
   "tp_details": [
     {
-      "nodeid": "test_eval.py::test_days_in_month_february_ce_ntury_1600",
+      "nodeid": "test_eval.py::test_days_in_month_feb_2000_gregorian_leap_is_29",
       "attributed_bugs": [
         "ND-B2"
       ]
     },
     {
-      "nodeid": "test_eval.py::test_days_in_month_february_century_leap_year_2000",
+      "nodeid": "test_eval.py::test_is_leap_year_1600_divisible_by_400_is_leap",
       "attributed_bugs": [
         "ND-B2"
       ]
     },
     {
-      "nodeid": "test_eval.py::test_is_leap_year_1600_is_leap",
+      "nodeid": "test_eval.py::test_is_leap_year_2000_divisible_by_400_is_leap",
       "attributed_bugs": [
         "ND-B2"
       ]
     },
     {
-      "nodeid": "test_eval.py::test_is_leap_year_2000_is_leap",
+      "nodeid": "test_eval.py::test_is_leap_year_2400_divisible_by_400_is_leap",
       "attributed_bugs": [
         "ND-B2"
       ]
     },
     {
-      "nodeid": "test_eval.py::test_is_leap_year_2400_is_leap",
+      "nodeid": "test_eval.py::test_next_date_1582_10_05_is_nonexistent",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_1582_10_06_is_nonexistent",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_1582_10_10_is_nonexistent",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_1582_10_14_is_nonexistent",
+      "attributed_bugs": [
+        "ND-B1"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_feb_28_century_leap_2000_to_feb_29",
       "attributed_bugs": [
         "ND-B2"
       ]
     },
     {
-      "nodeid": "test_eval.py::test_next_date_5000_12_31_must_raise",
+      "nodeid": "test_eval.py::test_next_date_feb_29_century_leap_2000_to_mar_1",
+      "attributed_bugs": [
+        "ND-B2"
+      ]
+    },
+    {
+      "nodeid": "test_eval.py::test_next_date_upper_bound_max_date_raises_value_error",
       "attributed_bugs": [
         "ND-B3"
-      ]
-    },
-    {
-      "nodeid": "test_eval.py::test_next_date_century_leap_year_2000_feb_28_to_feb_29",
-      "attributed_bugs": [
-        "ND-B2"
-      ]
-    },
-    {
-      "nodeid": "test_eval.py::test_next_date_century_leap_year_2000_feb_29_to_mar_1",
-      "attributed_bugs": [
-        "ND-B2"
-      ]
-    },
-    {
-      "nodeid": "test_eval.py::test_next_date_rejects_1582_10_05",
-      "attributed_bugs": [
-        "ND-B1"
-      ]
-    },
-    {
-      "nodeid": "test_eval.py::test_next_date_rejects_1582_10_10",
-      "attributed_bugs": [
-        "ND-B1"
-      ]
-    },
-    {
-      "nodeid": "test_eval.py::test_next_date_rejects_1582_10_14",
-      "attributed_bugs": [
-        "ND-B1"
       ]
     }
   ],
@@ -95,7 +95,7 @@
   "whitewashed_nodes": [],
   "rounds_executed": 1,
   "termination_reason": "one_shot_complete",
-  "total_tokens": 6269,
-  "total_elapsed_sec": 33.75,
+  "total_tokens": 9278,
+  "total_elapsed_sec": 34.29,
   "quarantined_count": 0
 }

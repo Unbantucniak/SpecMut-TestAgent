@@ -1,7 +1,6 @@
 """
 next_date.py
-格列高利历法下的下一天计算模块（源于《软件测试》理论第一次作业），
-包含 3 个典型边界与历法规则缺陷（ND-B1, ND-B2, ND-B3）用于测试评估。
+格列高利历法下的下一天计算模块。
 """
 
 
@@ -9,7 +8,6 @@ def is_leap_year(year: int) -> bool:
     """判断年份是否为闰年。"""
     if year < 1582:
         return year % 4 == 0
-    # [ND-B2]: 遗漏世纪闰年 (year % 400 == 0) 规则，导致 1600/2000/2400 等年份被误判为平年
     return year % 4 == 0 and year % 100 != 0
 
 
@@ -43,7 +41,6 @@ def next_date(year: int, month: int, day: int) -> str:
     if day < 1 or day > max_day:
         raise ValueError(f"Day {day} out of range [1, {max_day}] for {year:04d}-{month:02d}.")
 
-    # [ND-B1]: 未拦截 1582-10-05 至 1582-10-14 期间因改历跳过的无效日期
     if year == 1582 and month == 10 and day == 4:
         return "1582-10-15"
 
@@ -52,5 +49,4 @@ def next_date(year: int, month: int, day: int) -> str:
     if month < 12:
         return f"{year:04d}-{month + 1:02d}-01"
 
-    # [ND-B3]: 未检查 5000-12-31 的上限越界，直接进位返回 "5001-01-01"
     return f"{year + 1:04d}-01-01"

@@ -1,234 +1,317 @@
-"""White-box branch and specification-based tests for sut.next_date."""
-
 import pytest
 
 from sut.next_date import next_date, is_leap_year, days_in_month
 
 
 # ---------------------------------------------------------------------------
-# is_leap_year : Gregorian rule (year >= 1582)
+# is_leap_year  —  格列高利 / 儒略置闰规则
 # ---------------------------------------------------------------------------
-
-def test_is_leap_year_2000_is_leap():
-    # Spec: divisible by 400 => leap year (century leap-year defect ND-B2)
-    assert is_leap_year(2000) is True
-
-
-def test_is_leap_year_1600_is_leap():
-    assert is_leap_year(1600) is True
-
-
-def test_is_leap_year_2400_is_leap():
-    assert is_leap_year(2400) is True
-
-
-def test_is_leap_year_1900_is_not_leap():
-    # divisible by 100 but not 400 => common year
-    assert is_leap_year(1900) is False
-
-
-def test_is_leap_year_1700_is_not_leap():
-    assert is_leap_year(1700) is False
-
-
-def test_is_leap_year_1800_is_not_leap():
-    assert is_leap_year(1800) is False
-
-
-def test_is_leap_year_2100_is_not_leap():
-    assert is_leap_year(2100) is False
-
 
 def test_is_leap_year_2024_is_leap():
     assert is_leap_year(2024) is True
 
 
-def test_is_leap_year_2023_is_not_leap():
+def test_is_leap_year_2023_is_common():
     assert is_leap_year(2023) is False
+
+
+def test_is_leap_year_2000_divisible_by_400_is_leap():
+    assert is_leap_year(2000) is True
+
+
+def test_is_leap_year_1600_divisible_by_400_is_leap():
+    assert is_leap_year(1600) is True
+
+
+def test_is_leap_year_2400_divisible_by_400_is_leap():
+    assert is_leap_year(2400) is True
+
+
+def test_is_leap_year_1900_divisible_by_100_not_400_is_common():
+    assert is_leap_year(1900) is False
+
+
+def test_is_leap_year_1700_divisible_by_100_not_400_is_common():
+    assert is_leap_year(1700) is False
+
+
+def test_is_leap_year_1800_divisible_by_100_not_400_is_common():
+    assert is_leap_year(1800) is False
+
+
+def test_is_leap_year_2100_divisible_by_100_not_400_is_common():
+    assert is_leap_year(2100) is False
+
+
+def test_is_leap_year_1582_first_gregorian_year_is_common():
+    # 1582 % 4 != 0, so it is a common year under the Gregorian rule.
+    assert is_leap_year(1582) is False
+
+
+def test_is_leap_year_julian_rule_1500_is_leap():
+    # Before 1582, the Julian rule (% 4) applies: 1500 is a leap year.
+    assert is_leap_year(1500) is True
+
+
+def test_is_leap_year_julian_rule_1501_is_common():
+    assert is_leap_year(1501) is False
+
+
+def test_is_leap_year_julian_rule_1580_is_leap():
+    # 1580 < 1582, Julian rule: 1580 % 4 == 0 -> leap.
+    assert is_leap_year(1580) is True
 
 
 # ---------------------------------------------------------------------------
 # days_in_month
 # ---------------------------------------------------------------------------
 
-def test_days_in_month_thirty_one_day_months():
+def test_days_in_month_31_day_months():
     for month in (1, 3, 5, 7, 8, 10, 12):
         assert days_in_month(2023, month) == 31
 
 
-def test_days_in_month_thirty_day_months():
+def test_days_in_month_30_day_months():
     for month in (4, 6, 9, 11):
         assert days_in_month(2023, month) == 30
 
 
-def test_days_in_month_february_common_year():
-    assert days_in_month(2023, 2) == 28
-
-
-def test_days_in_month_february_leap_year_2024():
+def test_days_in_month_feb_2024_leap_is_29():
     assert days_in_month(2024, 2) == 29
 
 
-def test_days_in_month_february_century_leap_year_2000():
-    # ND-B2: Feb 2000 must have 29 days per Gregorian rule
+def test_days_in_month_feb_2023_common_is_28():
+    assert days_in_month(2023, 2) == 28
+
+
+def test_days_in_month_feb_2000_gregorian_leap_is_29():
     assert days_in_month(2000, 2) == 29
 
 
-def test_days_in_month_february_ce_ntury_1600():
-    assert days_in_month(1600, 2) == 29
-
-
-def test_days_in_month_february_1900_common():
+def test_days_in_month_feb_1900_common_is_28():
     assert days_in_month(1900, 2) == 28
 
 
-def test_days_in_month_invalid_month_zero():
+def test_days_in_month_feb_1582_common_is_28():
+    assert days_in_month(1582, 2) == 28
+
+
+def test_days_in_month_invalid_month_zero_raises():
     with pytest.raises(ValueError):
         days_in_month(2023, 0)
 
 
-def test_days_in_month_invalid_month_thirteen():
+def test_days_in_month_invalid_month_13_raises():
     with pytest.raises(ValueError):
         days_in_month(2023, 13)
 
 
-# ---------------------------------------------------------------------------
-# next_date : ordinary day increments
-# ---------------------------------------------------------------------------
-
-def test_next_date_middle_of_month():
-    assert next_date(2023, 5, 15) == "2023-05-16"
-
-
-def test_next_date_first_day_of_month():
-    assert next_date(2023, 6, 1) == "2023-06-02"
+def test_days_in_month_invalid_month_negative_raises():
+    with pytest.raises(ValueError):
+        days_in_month(2023, -1)
 
 
 # ---------------------------------------------------------------------------
-# next_date : month-end carry
+# next_date — 普通月份内推进
 # ---------------------------------------------------------------------------
 
-def test_next_date_january_end_to_february():
+def test_next_date_mid_month_advances_by_one_day():
+    assert next_date(2023, 1, 15) == "2023-01-16"
+
+
+def test_next_date_mid_month_advances_by_one_day_march():
+    assert next_date(2023, 3, 9) == "2023-03-10"
+
+
+def test_next_date_output_is_zero_padded():
+    assert next_date(2023, 2, 8) == "2023-02-09"
+
+
+def test_next_date_returns_string_type():
+    result = next_date(2023, 5, 20)
+    assert isinstance(result, str)
+
+
+def test_next_date_mid_month_advances_on_31_day_month():
+    assert next_date(2023, 7, 20) == "2023-07-21"
+
+
+# ---------------------------------------------------------------------------
+# next_date — 月末进位规则
+# ---------------------------------------------------------------------------
+
+def test_next_date_jan_31_to_feb_1():
     assert next_date(2023, 1, 31) == "2023-02-01"
 
 
-def test_next_date_april_end_to_may():
+def test_next_date_mar_31_to_apr_1():
+    assert next_date(2023, 3, 31) == "2023-04-01"
+
+
+def test_next_date_apr_30_to_may_1():
     assert next_date(2023, 4, 30) == "2023-05-01"
 
 
-def test_next_date_december_end_carries_year():
-    assert next_date(2023, 12, 31) == "2024-01-01"
+def test_next_date_jun_30_to_jul_1():
+    assert next_date(2023, 6, 30) == "2023-07-01"
 
 
-def test_next_date_4999_december_end_carries_year():
-    assert next_date(4999, 12, 31) == "5000-01-01"
+def test_next_date_sep_30_to_oct_1():
+    assert next_date(2023, 9, 30) == "2023-10-01"
+
+
+def test_next_date_nov_30_to_dec_1():
+    assert next_date(2023, 11, 30) == "2023-12-01"
+
+
+def test_next_date_aug_31_to_sep_1():
+    assert next_date(2023, 8, 31) == "2023-09-01"
 
 
 # ---------------------------------------------------------------------------
-# next_date : February / leap-year transitions
+# next_date — 2 月与闰年规则
 # ---------------------------------------------------------------------------
 
-def test_next_date_common_year_feb_28_to_mar_1():
-    assert next_date(2023, 2, 28) == "2023-03-01"
-
-
-def test_next_date_leap_year_2024_feb_28_to_feb_29():
+def test_next_date_feb_28_leap_2024_to_feb_29():
     assert next_date(2024, 2, 28) == "2024-02-29"
 
 
-def test_next_date_leap_year_2024_feb_29_to_mar_1():
+def test_next_date_feb_29_leap_2024_to_mar_1():
     assert next_date(2024, 2, 29) == "2024-03-01"
 
 
-def test_next_date_century_leap_year_2000_feb_28_to_feb_29():
-    # ND-B2: 2000 is a leap year per spec
+def test_next_date_feb_28_common_2023_to_mar_1():
+    assert next_date(2023, 2, 28) == "2023-03-01"
+
+
+def test_next_date_feb_27_common_2023_to_feb_28():
+    assert next_date(2023, 2, 27) == "2023-02-28"
+
+
+def test_next_date_feb_28_century_leap_2000_to_feb_29():
     assert next_date(2000, 2, 28) == "2000-02-29"
 
 
-def test_next_date_century_leap_year_2000_feb_29_to_mar_1():
+def test_next_date_feb_29_century_leap_2000_to_mar_1():
     assert next_date(2000, 2, 29) == "2000-03-01"
 
 
-def test_next_date_century_common_year_1900_feb_28_to_mar_1():
+def test_next_date_feb_28_century_common_1900_to_mar_1():
     assert next_date(1900, 2, 28) == "1900-03-01"
 
 
+def test_next_date_feb_29_century_common_1900_is_invalid():
+    with pytest.raises(ValueError):
+        next_date(1900, 2, 29)
+
+
+def test_next_date_feb_29_common_2100_is_invalid():
+    with pytest.raises(ValueError):
+        next_date(2100, 2, 29)
+
+
 # ---------------------------------------------------------------------------
-# next_date : Gregorian reform gap (1582-10-05 .. 1582-10-14 invalid)
+# next_date — 年末进位
 # ---------------------------------------------------------------------------
 
-def test_next_date_1582_10_04_to_1582_10_15():
-    assert next_date(1582, 10, 4) == "1582-10-15"
+def test_next_date_dec_31_to_next_year_jan_1():
+    assert next_date(2023, 12, 31) == "2024-01-01"
 
 
-def test_next_date_1582_10_15_to_1582_10_16():
-    assert next_date(1582, 10, 15) == "1582-10-16"
+def test_next_date_dec_30_to_dec_31():
+    assert next_date(2023, 12, 30) == "2023-12-31"
 
+
+def test_next_date_dec_31_1582_to_1583_jan_1():
+    assert next_date(1582, 12, 31) == "1583-01-01"
+
+
+# ---------------------------------------------------------------------------
+# next_date — 1582 年 10 月改历（跳过 10 天）
+# ---------------------------------------------------------------------------
 
 def test_next_date_1582_10_03_to_1582_10_04():
     assert next_date(1582, 10, 3) == "1582-10-04"
 
 
-def test_next_date_rejects_1582_10_05():
-    # ND-B1: these dates do not exist historically
+def test_next_date_1582_10_04_jumps_to_1582_10_15():
+    assert next_date(1582, 10, 4) == "1582-10-15"
+
+
+def test_next_date_1582_10_15_advances_normally():
+    assert next_date(1582, 10, 15) == "1582-10-16"
+
+
+def test_next_date_1582_10_05_is_nonexistent():
     with pytest.raises(ValueError):
         next_date(1582, 10, 5)
 
 
-def test_next_date_rejects_1582_10_10():
+def test_next_date_1582_10_06_is_nonexistent():
+    with pytest.raises(ValueError):
+        next_date(1582, 10, 6)
+
+
+def test_next_date_1582_10_10_is_nonexistent():
     with pytest.raises(ValueError):
         next_date(1582, 10, 10)
 
 
-def test_next_date_rejects_1582_10_14():
+def test_next_date_1582_10_14_is_nonexistent():
     with pytest.raises(ValueError):
         next_date(1582, 10, 14)
 
 
 # ---------------------------------------------------------------------------
-# next_date : upper boundary 5000-12-31
+# next_date — 支持范围上下界
 # ---------------------------------------------------------------------------
 
-def test_next_date_5000_12_30_to_5000_12_31():
+def test_next_date_lower_bound_1582_01_01():
+    assert next_date(1582, 1, 1) == "1582-01-02"
+
+
+def test_next_date_year_1581_out_of_range():
+    with pytest.raises(ValueError):
+        next_date(1581, 12, 31)
+
+
+def test_next_date_year_1500_out_of_range():
+    with pytest.raises(ValueError):
+        next_date(1500, 6, 15)
+
+
+def test_next_date_year_5001_out_of_range():
+    with pytest.raises(ValueError):
+        next_date(5001, 1, 1)
+
+
+def test_next_date_upper_bound_one_day_before_max():
     assert next_date(5000, 12, 30) == "5000-12-31"
 
 
-def test_next_date_5000_12_31_must_raise():
-    # ND-B3: next day is out of supported range
+def test_next_date_upper_bound_max_date_raises_value_error():
+    # 5000-12-31 之后溢出支持范围，必须抛出 ValueError，而非返回 5001-01-01。
     with pytest.raises(ValueError):
         next_date(5000, 12, 31)
 
 
 # ---------------------------------------------------------------------------
-# next_date : lower boundary
+# next_date — 月份 / 日期越界异常处理
 # ---------------------------------------------------------------------------
-
-def test_next_date_1582_01_01():
-    assert next_date(1582, 1, 1) == "1582-01-02"
-
-
-# ---------------------------------------------------------------------------
-# next_date : range validation (ValueError)
-# ---------------------------------------------------------------------------
-
-def test_next_date_year_below_1582_raises():
-    with pytest.raises(ValueError):
-        next_date(1581, 12, 31)
-
-
-def test_next_date_year_above_5000_raises():
-    with pytest.raises(ValueError):
-        next_date(5001, 1, 1)
-
 
 def test_next_date_month_zero_raises():
     with pytest.raises(ValueError):
         next_date(2023, 0, 15)
 
 
-def test_next_date_month_thirteen_raises():
+def test_next_date_month_13_raises():
     with pytest.raises(ValueError):
-        next_date(2023, 13, 15)
+        next_date(2023, 13, 1)
+
+
+def test_next_date_month_negative_raises():
+    with pytest.raises(ValueError):
+        next_date(2023, -1, 1)
 
 
 def test_next_date_day_zero_raises():
@@ -236,9 +319,19 @@ def test_next_date_day_zero_raises():
         next_date(2023, 1, 0)
 
 
-def test_next_date_day_beyond_month_end_raises():
+def test_next_date_day_32_in_january_raises():
+    with pytest.raises(ValueError):
+        next_date(2023, 1, 32)
+
+
+def test_next_date_day_31_in_april_raises():
     with pytest.raises(ValueError):
         next_date(2023, 4, 31)
+
+
+def test_next_date_day_30_in_february_raises():
+    with pytest.raises(ValueError):
+        next_date(2024, 2, 30)
 
 
 def test_next_date_feb_29_in_common_year_raises():
@@ -246,13 +339,18 @@ def test_next_date_feb_29_in_common_year_raises():
         next_date(2023, 2, 29)
 
 
-def test_next_date_feb_29_in_1900_raises():
+def test_next_date_day_negative_raises():
     with pytest.raises(ValueError):
-        next_date(1900, 2, 29)
+        next_date(2023, 5, -1)
+
+
+def test_next_date_day_32_in_december_raises():
+    with pytest.raises(ValueError):
+        next_date(2023, 12, 32)
 
 
 # ---------------------------------------------------------------------------
-# next_date : type validation (TypeError)
+# next_date — 类型检查（禁止 bool 与非 int）
 # ---------------------------------------------------------------------------
 
 def test_next_date_bool_year_raises_type_error():
@@ -267,7 +365,7 @@ def test_next_date_bool_month_raises_type_error():
 
 def test_next_date_bool_day_raises_type_error():
     with pytest.raises(TypeError):
-        next_date(2023, 1, True)
+        next_date(2023, 1, False)
 
 
 def test_next_date_float_year_raises_type_error():
@@ -275,16 +373,26 @@ def test_next_date_float_year_raises_type_error():
         next_date(2023.0, 1, 1)
 
 
+def test_next_date_float_month_raises_type_error():
+    with pytest.raises(TypeError):
+        next_date(2023, 5.0, 1)
+
+
+def test_next_date_float_day_raises_type_error():
+    with pytest.raises(TypeError):
+        next_date(2023, 1, 1.0)
+
+
 def test_next_date_string_year_raises_type_error():
     with pytest.raises(TypeError):
         next_date("2023", 1, 1)
 
 
-def test_next_date_float_month_raises_type_error():
-    with pytest.raises(TypeError):
-        next_date(2023, 1.0, 1)
-
-
 def test_next_date_string_day_raises_type_error():
     with pytest.raises(TypeError):
         next_date(2023, 1, "1")
+
+
+def test_next_date_none_year_raises_type_error():
+    with pytest.raises(TypeError):
+        next_date(None, 1, 1)

@@ -128,3 +128,63 @@ def test_evaluator_2x2_classification(tmp_path):
     assert rep.fp_test_count == 1
     assert rep.whitewashed_test_count == 1
     assert rep.detected_bug_ids == ["ND-B2"]
+
+
+def test_oracle_guard_all_tests_quarantined(tmp_path):
+    """When every test in a round fails as SUT_DEFECT, quarantined tests must be removed even if func_map empties."""
+    import json
+    from agent.controller import SpecMutAgentController
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+            self.step = 0
+            self.prompts = []
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.step += 1
+            self.prompts.append(user_prompt)
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            if "Oracle Judge" in system_prompt:
+                return TupleResult(
+                    content='{"verdict":"SUT_DEFECT","spec_clause":"Leap year 400","reason":"2000 is leap."}',
+                    stats=self.tracker.calls[-1],
+                )
+            if self.step == 1:
+                # Round 1 produces ONLY a failing defect test
+                code = (
+                    "```python\n"
+                    "from sut.next_date import next_date\n\n"
+                    "def test_only_bug():\n"
+                    "    assert next_date(2000, 2, 28) == '2000-02-29'\n"
+                    "```"
+                )
+            else:
+                # Round 2 adds a passing regression test
+                code = (
+                    "```python\n"
+                    "from sut.next_date import next_date\n\n"
+                    "def test_normal_day():\n"
+                    "    assert next_date(2024, 3, 1) == '2024-03-02'\n"
+                    "```"
+                )
+            return TupleResult(content=code, stats=self.tracker.calls[-1])
+
+    fake_llm = _FakeLLM()
+    ctrl = SpecMutAgentController(llm=fake_llm, max_rounds=2, mutation_budget=10)
+    res = ctrl.run(sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path)
+
+    # Round 1 trace must show 0 tests in active regression pool and 1 quarantined (NOT leaving test_only_bug in active pool)
+    assert res.round_traces[0]["total_tests"] == 0
+    assert res.round_traces[0]["quarantined_count"] == 1
+    assert len(res.quarantined_bugs) == 1
+    assert res.quarantined_bugs[0]["test_name"] == "test_only_bug"
+    # Second generation prompt must NOT include test_only_bug inside passing_code
+    gen_prompts = [p for p in fake_llm.prompts if "Current Clean Passing Regression Tests" in p]
+    assert gen_prompts and "def test_only_bug" not in gen_prompts[0].split("### Current Clean Passing Regression Tests")[1]
+    # Final merged suite preserves both the clean test and the quarantined defect test
+    final_code = (tmp_path / "test_next_date_generated.py").read_text(encoding="utf-8")
+    assert "def test_normal_day" in final_code
+    assert "def test_only_bug" in final_code
+
