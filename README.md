@@ -62,16 +62,17 @@ python experiments/run_baselines.py
 cp .env.example .env
 # Edit .env with LLM_API_KEY, LLM_BASE_URL, LLM_MODEL
 
-# 3. Run single-module live demo, replay saved trace, or run full 5-mode evaluation suite
+# 3. Run single-module live demo, replay saved trace, rollback before/after demo, or full 5-mode evaluation
 python demo.py --sut order_processor --mode v2_specmut_code_spec
 python demo.py --replay --sut order_processor --mode v2_specmut_code_spec
+python experiments/demo_rollback_ablation.py
 python experiments/run_all_experiments.py
 ```
 
 ## Experimental Results (Single-run per config×SUT, `deepseek-flash`, `temperature=0.2`, R=5, MutBudget=80)
 
 > `order_processor.py` and `calculator.py` retain the original course source files unchanged; `next_date.py` retains all 3 planted defect behaviors with bug-spoiler source comments removed prior to evaluation. Each `(mode × SUT)` row below reports one controlled run.
-> Note: `agent/controller.py` now attributes every generation/judge LLM call to its corresponding round in `trajectory.jsonl`, logs per-round `rolled_back`, saves `rounds/round_*.py` snapshots, enforces unconditional quarantine preservation on merge, handles parametrized/trailing-helper tests, and uses canonical AST deduplication (`0` identity mutants) with exact mutant diffs. Table numbers below reflect unified offline re-evaluation of the archived final test suites with the updated mutation engine (`results/comparison_table.csv`).
+> Note: `agent/controller.py` now attributes every generation/judge LLM call to its corresponding round in `trajectory.jsonl`, logs per-round `rolled_back`, saves `rounds/round_*.py` snapshots, enforces unconditional quarantine preservation on merge, handles parametrized/trailing-helper tests, and uses canonical AST deduplication (`0` identity mutants) with exact mutant diffs. Some saved historical `trajectory.jsonl` rows show `llm_tokens_this_round=0` because an earlier controller version reset `tok_b` at the start of round `r_idx > 1` after next-round generation ran at the end of `r_idx - 1` (`summary.json` `token_usage.total_tokens` is authoritative; the bug is fixed and covered by `test_v2_round_tokens_sum_to_total_and_logs_rollback`). Table numbers below reflect unified offline re-evaluation of the archived final test suites with the updated mutation engine (`results/comparison_table.csv`).
 
 | SUT | Method | Stmt% | Branch% | Mut% | Bugs (TP) | FP | Whitewashed |
 |---|---|---:|---:|---:|---:|---:|---:|

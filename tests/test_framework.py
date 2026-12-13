@@ -361,3 +361,36 @@ def test_mutant_diffs_show_actual_change_and_no_identity_mutants():
             assert any(ln.startswith("+") and not ln.startswith("+++") for ln in diff_lines), f"Missing '+' hunk in {sut}/{m.mutant_id}"
         assert len(set(diffs)) == len(diffs), f"Duplicate diffs detected in {sut}"
 
+
+def test_rollback_guard_before_after_same_input_comparison(tmp_path):
+    """On identical calculator Round-1 + truncated Round-2 inputs, guard=False loses passing tests while guard=True rolls back cleanly."""
+    from experiments.demo_rollback_ablation import ScriptedTruncationLLM
+    from agent.controller import SpecMutAgentController
+
+    res_no_guard = SpecMutAgentController(
+        llm=ScriptedTruncationLLM(),
+        max_rounds=2,
+        mutation_budget=20,
+        enable_rollback_guard=False,
+    ).run(sut_name="calculator", mode="v2_specmut_code_spec", output_dir=tmp_path / "before")
+
+    res_with_guard = SpecMutAgentController(
+        llm=ScriptedTruncationLLM(),
+        max_rounds=2,
+        mutation_budget=20,
+        enable_rollback_guard=True,
+    ).run(sut_name="calculator", mode="v2_specmut_code_spec", output_dir=tmp_path / "after")
+
+    assert res_no_guard.round_traces[1]["syntax_valid"] is False
+    assert res_no_guard.round_traces[1]["branch_coverage"] == 0.0
+    assert res_no_guard.round_traces[1]["rolled_back"] is False
+    assert res_no_guard.final_execution["passed_count"] == 0
+    assert res_no_guard.final_mutation_score == 0.0
+
+    assert res_with_guard.round_traces[1]["syntax_valid"] is True
+    assert res_with_guard.round_traces[1]["rolled_back"] is True
+    assert res_with_guard.final_execution["passed_count"] >= 5
+    assert res_with_guard.final_execution["branch_coverage"] > 40.0
+    assert res_with_guard.final_mutation_score > 0.0
+    assert len(res_with_guard.quarantined_bugs) == 2
+

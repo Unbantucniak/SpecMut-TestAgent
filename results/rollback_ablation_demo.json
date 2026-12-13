@@ -1,0 +1,24 @@
+{
+  "without_guard": {
+    "enable_rollback_guard": false,
+    "round2_syntax_valid": false,
+    "round2_rolled_back": false,
+    "final_passed_count": 0,
+    "final_failed_count": 2,
+    "final_statement_coverage": 36.99,
+    "final_branch_coverage": 10.0,
+    "final_mutation_score": 0.0,
+    "quarantined_count": 2
+  },
+  "with_guard": {
+    "enable_rollback_guard": true,
+    "round2_syntax_valid": true,
+    "round2_rolled_back": true,
+    "final_passed_count": 5,
+    "final_failed_count": 3,
+    "final_statement_coverage": 69.94,
+    "final_branch_coverage": 52.86,
+    "final_mutation_score": 45.0,
+    "quarantined_count": 2
+  }
+}

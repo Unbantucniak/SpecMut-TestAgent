@@ -84,7 +84,7 @@ class LLMClient:
 
         self.api_key = api_key or os.getenv("LLM_API_KEY", "").strip()
         self.base_url = (base_url or os.getenv("LLM_BASE_URL", "https://api.deepseek.com/v1")).strip()
-        self.model = (model or os.getenv("LLM_MODEL", "deepseek-chat")).strip()
+        self.model = (model or os.getenv("LLM_MODEL", "deepseek-flash")).strip()
         self.temperature = float(temperature if temperature is not None else os.getenv("LLM_TEMPERATURE", "0.2"))
         # Ensure reasoning models retain ample token budget for full pytest modules after reasoning
         self.max_tokens = max(int(max_tokens if max_tokens is not None else os.getenv("LLM_MAX_TOKENS", "32768")), 32768)
