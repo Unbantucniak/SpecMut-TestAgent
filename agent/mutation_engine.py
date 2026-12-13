@@ -433,10 +433,16 @@ class ASTMutationEngine:
 
         work_parent = Path(tempfile.mkdtemp(prefix="specmut_work_"))
         try:
-            passing, failing = self._collect_baseline_outcomes(sut_path, test_code, work_parent, runxfail=runxfail)
+            raw_passing, failing = self._collect_baseline_outcomes(sut_path, test_code, work_parent, runxfail=runxfail)
+            passing = set(raw_passing)
             if allowed_nodeids is not None:
                 allowed_suffixes = {n.split("::", 1)[-1] for n in allowed_nodeids}
-                passing = {p for p in passing if p.split("::", 1)[-1] in allowed_suffixes}
+                passing = {p for p in raw_passing if p.split("::", 1)[-1] in allowed_suffixes}
+                if len(allowed_nodeids) > 0 and len(raw_passing) > 0 and len(passing) == 0:
+                    raise ValueError(
+                        f"allowed_nodeids matched 0 of {len(raw_passing)} baseline passing tests for '{name}'. "
+                        "Refusing to silently report 0.0% mutation score."
+                    )
             if not passing or not mutants:
                 return MutationReport(
                     sut_name=name,

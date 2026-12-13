@@ -54,18 +54,20 @@ python -m venv .venv
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# (1) Run all 22 framework self-tests (Oracle Guard, XFAIL handling, rollback, mutation engine)
+# (1) Run all 30 framework self-tests (~120s, zero LLM API calls)
 pytest -v
 
-# (2) Replay saved closed-loop trajectory without calling any LLM API
+# (2) Replay saved closed-loop trajectory without calling any LLM API (~2s)
 python demo.py --replay --sut order_processor --mode v2_specmut_code_spec
 
-# (3) Run deterministic same-input rollback protection before/after comparison
+# (3) Run deterministic same-input rollback & Oracle Guard ablations (~35-65s each)
 python experiments/demo_rollback_ablation.py
+python experiments/demo_oracle_guard_ablation.py
 
-# (4) Run non-LLM baselines and unified offline 2x2 + sensitivity re-evaluation across all 22 suites
+# (4) Run non-LLM baselines, unified offline 2x2 re-evaluation, or full consistency audit (~5s for audit)
 python experiments/run_baselines.py
 python experiments/run_offline_eval.py
+python experiments/audit_results.py
 ```
 
 ### 2. Optional Live LLM Execution (Requires API Key)
@@ -74,40 +76,41 @@ python experiments/run_offline_eval.py
 cp .env.example .env
 # Edit .env with LLM_API_KEY, LLM_BASE_URL, LLM_MODEL (e.g., deepseek-flash), LLM_TEMPERATURE, LLM_MAX_TOKENS
 
-# Single-module live run
-python demo.py --sut order_processor --mode v2_specmut_code_spec
+# Single-module live run (writes to results_live/ by default so archived results/ is protected;
+# pass --overwrite-results only if intentionally overwriting archived results/)
+python demo.py --sut order_processor --mode v2_specmut_code_spec --output-dir results_live
 
-# Full 5-mode live run (writes to results_live/ by default so archived results/ is protected;
-# pass --overwrite-results only if intentionally overwriting results/)
+# Full 5-mode live run (writes to results_live/ by default)
 python experiments/run_all_experiments.py --output-dir results_live
 ```
 
 ## Repository Structure
 
-- `sut/`: 3 course-grounded Python SUTs (`order_processor.py`, `calculator.py`, `next_date.py`) covering 11 known defects (`EC-B1..B3`, `CA-B1..B5`, `ND-B1..B3`). `order_processor.py` (Lab 5) and `calculator.py` (Lab 1) preserve original course files byte-for-byte; `next_date.py` adapts Course HW 1 by adding the `<= 5000-12-31` output-date upper bound (`ND-B3`) and removing bug-spoiler comments.
+- `sut/`: 3 course-grounded Python SUTs (`order_processor.py`, `calculator.py`, `next_date.py`) covering 11 known defects (`EC-B1..B3`, `CA-B1..B5`, `ND-B1..B3`). `order_processor.py` (`lab7/SimpleECommerce` in the course repo, Lab 5 in class) and `calculator.py` (`lab2/calculator-project` in the course repo, Lab 1 in class) preserve original course files byte-for-byte; `next_date.py` adapts Course HW 1 by adding the `<= 5000-12-31` output-date upper bound (`ND-B3`) and removing bug-spoiler comments.
 - `specs/`: Authoritative natural-language requirement specifications used as test oracles.
 - `agent/`:
-  - `controller.py`: Closed-loop Agent orchestrator (`oneshot_code_only`, `oneshot_code_spec`, `v1_cov_code_only`, `v1_cov_code_spec`, `v2_specmut_code_spec`), Oracle Guard quarantine + safe merge, and rollback protection.
-  - `mutation_engine.py`: AST mutation generator, canonical deduplication, exact unified diffs, and passing-test-only kill evaluator (`errors` excluded from kills).
-  - `tools.py`: Sandboxed pytest/coverage runner, full status breakdown (`collected`, `passed`, `failed`, `error`, `skipped`, `xfail`, `xpass`), failure triage, focal context extraction, and AST function splitter.
+  - `controller.py`: Closed-loop Agent orchestrator (`oneshot_code_only`, `oneshot_code_spec`, `v1_cov_code_only`, `v1_cov_code_spec`, `v2_specmut_code_spec`), Oracle Guard quarantine + explicit-`ids` parametrized splitting + safe merge, and rollback protection.
+  - `mutation_engine.py`: AST mutation generator, canonical deduplication, exact unified diffs, and passing-test-only kill evaluator (`errors` excluded from kills; non-empty filter mismatch raises `ValueError`).
+  - `tools.py`: Sandboxed pytest/coverage runner, full status breakdown (`collected`, `passed`, `failed`, `error`, `skipped`, `xfail`, `xpass`), failure triage, focal context extraction, AST function splitter, and static passing-state whitewash risk screener (`identify_passing_whitewash_risks`).
   - `prompts.py` & `llm_client.py`: Structured prompts, Oracle Judge, and OpenAI-compatible API wrapper.
 - `baselines/`: Fixed-seed (`seed=42`) random baseline (`random_baseline.py`) and course manual baselines (`manual_course/`).
 - `benchmarks/`: Reference fixed implementations (`reference_fixed/`) and single-bug patches (`bug_catalog.py`) used strictly offline for 2x2 truth evaluation (never exposed to LLM prompts).
-- `experiments/`: `evaluator.py`, `run_baselines.py`, `run_offline_eval.py`, `demo_rollback_ablation.py`, and `run_all_experiments.py`.
-- `tests/`: Framework regression suite (`test_framework.py`, 22 tests). `pytest.ini` restricts default collection to `tests/`.
-- `demo.py`: Interactive CLI demo for live runs and offline trajectory replay.
+- `experiments/`: `evaluator.py`, `run_baselines.py`, `run_offline_eval.py`, `demo_rollback_ablation.py`, `demo_oracle_guard_ablation.py`, `audit_results.py`, and `run_all_experiments.py`.
+- `tests/`: Framework regression suite (`test_framework.py`, 30 tests). `pytest.ini` restricts default collection to `tests/`.
+- `demo.py`: Interactive CLI demo for offline trajectory replay (`results/`) and live runs (`results_live/` by default).
 
 ## Experimental Configurations & Re-evaluated Results
 
-All LLM runs report **1 controlled run per `(config x SUT)`** using `deepseek-flash`, client request `temperature=0.2` (note: in reasoning mode, server sampling temperature is not guaranteed to strictly follow client `temperature`), `max_tokens=32768`, `R=5`, and `MutBudget=80`.
+All LLM runs report **1 controlled run per `(config x SUT)`** using `deepseek-flash`, client request `temperature=0.2` for test generation (`0.0` for `v2` Oracle Judge; note: in reasoning mode, server sampling behavior is not guaranteed to strictly follow client `temperature`), `max_tokens=32768`, `R=5`, and `MutBudget=80`.
+- **Specification visibility across stages**: All three spec-enabled modes (`oneshot_code_spec`, `v1_cov_code_spec`, `v2_specmut_code_spec`) receive the full specification in Round 1 initial generation. In subsequent iterative generation rounds (`R >= 2`), neither `v1` nor `v2` re-sends the full specification (relying on prior tests, feedback, and prompts), while `v2`'s Oracle Judge reads the full specification independently during `SPEC_ASSERTION_FAILURE` adjudication (`T=0.0`).
 
-| Configuration | Source + Line# | Spec in Gen & Iter | Coverage Feedback | Mutation Feedback | Oracle Guard | Rollback Guard |
-|---|---|---|---|---|---|---|
-| `oneshot_code_only` | Yes | No | No | No | No | No |
-| `oneshot_code_spec` | Yes | Yes | No | No | No | No |
-| `v1_cov_code_only` | Yes | No | Yes | No | No | No |
-| `v1_cov_code_spec` | Yes | Yes | Yes | No | No | No |
-| **`v2_specmut_code_spec`** | **Yes** | **Yes** | **Yes** | **Yes** | **Yes** | **Yes*** |
+| Configuration | R1 Full Spec | Iter Gen Spec | Judge Spec | Coverage Feedback | Mutation Feedback | Oracle Guard | Rollback Guard |
+|---|---|---|---|---|---|---|---|
+| `oneshot_code_only` | No | - | - | No | No | No | No |
+| `oneshot_code_spec` | Yes | - | - | No | No | No | No |
+| `v1_cov_code_only` | No | No | - | Yes | No | No | No |
+| `v1_cov_code_spec` | Yes | No | - | Yes | No | No | No |
+| **`v2_specmut_code_spec`** | **Yes** | **No** | **Yes (`T=0.0`)** | **Yes** | **Yes** | **Yes** | **Yes*** |
 
 > `*` Note: Archived `order_processor` run predates rollback guard activation; archived runs for `calculator` and `next_date` had rollback guard enabled. All 22 archived final test suites were re-evaluated under the current unified `evaluator.py` + canonical `mutation_engine.py` (`results/comparison_table.csv`). Some historical `trajectory.jsonl` entries recorded `llm_tokens_this_round=0` due to reset timing before next-round generation (fixed and regression-tested; `summary.json` totals are authoritative).
 
@@ -115,19 +118,25 @@ All LLM runs report **1 controlled run per `(config x SUT)`** using `deepseek-fl
 
 | SUT | Method | Collected (Pass/Fail) | Stmt% | Branch% | Mut% | Bugs (TP) | FP | Whitewashed |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| `order_processor` | `random_baseline` | 61 (61/0) | 96.0 | 86.7 | 16.7 | 0/3 | 0 | 0 |
-| `order_processor` | `manual_course` | 44 (34/10) | 98.0 | 93.3 | 83.3 | 3/3 | 0 | 0 |
-| `order_processor` | `oneshot_code_spec` | 30 (21/9) | 98.0 | 93.3 | 76.2 | 3/3 | 0 | 0 |
+| `order_processor` | `random_baseline` | 60 (60/0) | 96.0 | 86.7 | 16.7 | 0/3 | 0 | 0 |
+| `order_processor` | `manual_course` | 44 (39/5) | 98.0 | 93.3 | 83.3 | 3/3 | 0 | 0 |
+| `order_processor` | `oneshot_code_only` | 46 (42/4) | 98.0 | 93.3 | 83.3 | 3/3 | 1 | 0 |
+| `order_processor` | `oneshot_code_spec` | 39 (33/6) | 98.0 | 93.3 | 76.2 | 3/3 | 0 | 0 |
+| `order_processor` | `v1_cov_code_only` | 43 (41/0, 2 skip) | 98.0 | 93.3 | 88.1 | 0/3 | 0 | 4 |
 | `order_processor` | `v1_cov_code_spec` | 51 (47/0, 4 skip) | 98.0 | 93.3 | 85.7 | 0/3 | 0 | 7 |
 | `order_processor` | **`v2_specmut_code_spec`** | **32 (23/5, 4 skip)** | **98.0** | **93.3** | **78.6** | **3/3** | **0** | **0** |
-| `calculator` | `random_baseline` | 60 (60/0) | 75.7 | 61.4 | 2.5 | 0/5 | 0 | 0 |
-| `calculator` | `manual_course` | 10 (1/9) | 85.0 | 70.0 | 45.0 | 5/5 | 0 | 0 |
-| `calculator` | `oneshot_code_spec` | 29 (21/8) | 95.4 | 87.1 | 75.0 | 5/5 | 0 | 0 |
-| `calculator` | `v1_cov_code_spec` | 73 (73/0) | 99.4 | 98.6 | 87.5 | 0/5 | 0 | 1 |
+| `calculator` | `random_baseline` | 61 (61/0) | 75.7 | 61.4 | 2.5 | 0/5 | 0 | 0 |
+| `calculator` | `manual_course` | 10 (5/5) | 85.0 | 70.0 | 45.0 | 5/5 | 0 | 0 |
+| `calculator` | `oneshot_code_only` | 68 (68/0) | 97.7 | 92.9 | 82.5 | 0/5 | 0 | 1 |
+| `calculator` | `oneshot_code_spec` | 60 (41/19) | 95.4 | 87.1 | 75.0 | 5/5 | 0 | 0 |
+| `calculator` | `v1_cov_code_only` | 64 (64/0) | 99.4 | 98.6 | 86.2 | 0/5 | 0 | 1 |
+| `calculator` | `v1_cov_code_spec` | 33 (33/0) | 99.4 | 98.6 | 87.5 | 0/5 | 0 | 1 |
 | `calculator` | **`v2_specmut_code_spec`** | **94 (69/25)** | **99.4** | **97.1** | **87.5** | **5/5** | **0** | **1** |
 | `next_date` | `random_baseline` | 60 (60/0) | 80.7 | 75.0 | 0.0 | 0/3 | 0 | 0 |
-| `next_date` | `manual_course` | 15 (10/5) | 96.8 | 95.8 | 74.6 | 3/3 | 0 | 0 |
-| `next_date` | `oneshot_code_spec` | 54 (37/17) | 100.0 | 100.0 | 91.0 | 3/3 | 0 | 0 |
+| `next_date` | `manual_course` | 15 (11/4) | 96.8 | 95.8 | 74.6 | 3/3 | 0 | 0 |
+| `next_date` | `oneshot_code_only` | 56 (42/14) | 100.0 | 100.0 | 89.5 | 2/3 | 0 | 1 |
+| `next_date` | `oneshot_code_spec` | 79 (68/11) | 100.0 | 100.0 | 91.0 | 3/3 | 0 | 0 |
+| `next_date` | `v1_cov_code_only` | 31 (31/0) | 100.0 | 100.0 | 91.0 | 0/3 | 0 | 5 |
 | `next_date` | `v1_cov_code_spec` | 104 (76/1, 26 xfail, 1 xpass)* | 100.0 | 100.0 | 83.6 / **91.0\*** | 1/3 (**3/3\***) | 0 | 0 |
 | `next_date` | **`v2_specmut_code_spec`** | **84 (66/18)** | **100.0** | **100.0** | **92.5** | **3/3** | **0** | **0** |
 
@@ -135,11 +144,15 @@ All LLM runs report **1 controlled run per `(config x SUT)`** using `deepseek-fl
 
 ### Additional Offline Verification Tables
 
-- **Same-Input Rollback Ablation (`results/rollback_ablation_demo.json`)**:
-  - Without guard: `0` passed, `2` quarantined failures, `0` FP, `36.99%` stmt, `10.00%` branch, `0.00%` mut.
-  - With guard (`rolled_back=True`): **`6`** passed, `2` quarantined, `0` FP, **`70.52%`** stmt, **`52.86%`** branch, **`45.00%`** mut.
+- **Same-Input Rollback Ablation (`results/rollback_ablation_demo.json`, deterministic `calculator` script)**:
+  - `enable_rollback_guard=False`: `0` passed, `2` quarantined failures, `0` FP, `36.99%` stmt, `10.00%` branch, `0.00%` mut.
+  - `enable_rollback_guard=True` (`rolled_back=True`): **`6`** passed, `2` quarantined, `0` FP, **`70.52%`** stmt, **`52.86%`** branch, **`45.00%`** mut.
+- **Same-Input Oracle Guard Selective Ablation (`results/oracle_guard_ablation_demo.json`, deterministic `order_processor` script with 2 `SUT_DEFECT` + 1 `TEST_BUG`)**:
+  - `enable_oracle_guard=False`: `0` quarantined, **`0/3`** defects detected, **`2` whitewashed** (`0` FP, `5` TN, `80.00%` branch, `54.76%` mut — inflated by the 2 whitewashed tests).
+  - `enable_oracle_guard=True`: **`2` quarantined**, **`2/3`** defects (`EC-B1`, `EC-B2`) preserved, **`0` whitewashed**, `0` FP, `5` TN (`TEST_BUG` cleanly repaired), `80.00%` branch, `42.86%` mut.
 - **Whitewash-Excluded TN-Only Mutation Sensitivity (`calculator`, `results/mutation_sensitivity.json`)**:
   - `oneshot_code_only`: `82.50% -> 78.75%` (`-3.75` pp, 1 WW); `v1_cov_code_only`: `86.25% -> 82.50%` (`-3.75` pp, 1 WW); `v1_cov_code_spec`: `87.50% -> 83.75%` (`-3.75` pp, 1 WW); `v2_specmut_code_spec`: `87.50% -> 83.75%` (`-3.75` pp, 1 WW, still `+8.75` pp over `oneshot_code_spec` at `75.00% -> 75.00%`).
+- **Passing-State Whitewash Risk Screener (`identify_passing_whitewash_risks`)**: On archived `v2_specmut_code_spec/calculator`, static AST screening narrows `69` passing tests down to `21` internal-state attribute candidates (including the 1 residual whitewashed test `test_operator_at_start_initializes_history`) with zero access to reference fixes.
 - **Resource Cost-Benefit Summary Across All 3 SUTs (`results/cost_benefit_summary.json`)**:
   - `oneshot_code_spec`: `11/11` bugs, `0` WW, `56,898` tokens, `212.89s`
   - `v1_cov_code_spec`: `1/11` default (`3/11*` `--runxfail`), `8` WW, `278,741` tokens, `1,021.29s`

@@ -1,0 +1,33 @@
+{
+  "without_oracle_guard": {
+    "enable_oracle_guard": false,
+    "total_tests": 7,
+    "quarantined_count": 0,
+    "tp_test_count": 0,
+    "detected_bug_ids": [],
+    "bug_recall": 0.0,
+    "whitewashed_test_count": 2,
+    "fp_test_count": 0,
+    "tn_test_count": 5,
+    "statement_coverage": 88.0,
+    "branch_coverage": 80.0,
+    "mutation_score": 54.76
+  },
+  "with_oracle_guard": {
+    "enable_oracle_guard": true,
+    "total_tests": 7,
+    "quarantined_count": 2,
+    "tp_test_count": 2,
+    "detected_bug_ids": [
+      "EC-B1",
+      "EC-B2"
+    ],
+    "bug_recall": 66.67,
+    "whitewashed_test_count": 0,
+    "fp_test_count": 0,
+    "tn_test_count": 5,
+    "statement_coverage": 88.0,
+    "branch_coverage": 80.0,
+    "mutation_score": 42.86
+  }
+}

@@ -35,6 +35,7 @@ from agent.tools import (
     check_syntax,
     extract_python_code,
     extract_uncovered_context,
+    identify_passing_whitewash_risks,
     read_source_with_lines,
     read_spec,
     run_mutation_feedback,
@@ -66,8 +67,10 @@ def _split_mixed_parametrized_func(
     func_src: str, failing_indices: Set[int], defect_func_name: str
 ) -> Optional[Tuple[str, str]]:
     """
-    When a @pytest.mark.parametrize test mixes passing and failing SUT_DEFECT cases,
+    When a single @pytest.mark.parametrize test mixes passing and failing SUT_DEFECT cases,
     split it into (passing_only_func_src, defect_only_func_src) so passing cases remain active.
+    Synchronizes explicit inline `ids` lists/tuples and falls back to full-function quarantine
+    on stacked parametrize decorators or dynamic/unsupported `ids` expressions.
     """
     if not failing_indices:
         return None
@@ -81,25 +84,29 @@ def _split_mixed_parametrized_func(
 
     fn_pass = mod_pass.body[0]
     fn_fail = mod_fail.body[0]
-    param_idx_dec = None
-    cases_node_pass = None
-    cases_node_fail = None
+    param_dec_indices: List[int] = []
     for idx, dec in enumerate(fn_pass.decorator_list):
         if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute) and dec.func.attr == "parametrize":
-            if len(dec.args) >= 2 and isinstance(dec.args[1], (ast.List, ast.Tuple)):
-                param_idx_dec = idx
-                cases_node_pass = dec.args[1]
-                cases_node_fail = fn_fail.decorator_list[idx].args[1]
-                break
-            for kw in dec.keywords:
-                if kw.arg == "argvalues" and isinstance(kw.value, (ast.List, ast.Tuple)):
-                    param_idx_dec = idx
-                    cases_node_pass = kw.value
-                    for kw_f in fn_fail.decorator_list[idx].keywords:
-                        if kw_f.arg == "argvalues":
-                            cases_node_fail = kw_f.value
-                    break
-            if param_idx_dec is not None:
+            param_dec_indices.append(idx)
+
+    # Multi-layer parametrize changes Cartesian product index semantics; fall back safely
+    if len(param_dec_indices) != 1:
+        return None
+
+    p_idx = param_dec_indices[0]
+    dec_pass = fn_pass.decorator_list[p_idx]
+    dec_fail = fn_fail.decorator_list[p_idx]
+
+    cases_node_pass = None
+    cases_node_fail = None
+    if len(dec_pass.args) >= 2 and isinstance(dec_pass.args[1], (ast.List, ast.Tuple)):
+        cases_node_pass = dec_pass.args[1]
+        cases_node_fail = dec_fail.args[1]
+    else:
+        for kw, kw_f in zip(dec_pass.keywords, dec_fail.keywords):
+            if kw.arg == "argvalues" and isinstance(kw.value, (ast.List, ast.Tuple)):
+                cases_node_pass = kw.value
+                cases_node_fail = kw_f.value
                 break
 
     if cases_node_pass is None or cases_node_fail is None:
@@ -109,6 +116,32 @@ def _split_mixed_parametrized_func(
     pass_idxs = [i for i in range(n) if i not in fail_idxs]
     if not fail_idxs or not pass_idxs:
         return None
+
+    # Locate optional `ids` argument (keyword `ids=` or 4th positional argument)
+    ids_node_pass = None
+    ids_node_fail = None
+    for kw, kw_f in zip(dec_pass.keywords, dec_fail.keywords):
+        if kw.arg == "ids":
+            ids_node_pass = kw.value
+            ids_node_fail = kw_f.value
+            break
+    if ids_node_pass is None and len(dec_pass.args) >= 4:
+        ids_node_pass = dec_pass.args[3]
+        ids_node_fail = dec_fail.args[3]
+
+    if ids_node_pass is not None and ids_node_fail is not None:
+        if isinstance(ids_node_pass, (ast.List, ast.Tuple)) and isinstance(ids_node_fail, (ast.List, ast.Tuple)):
+            if len(ids_node_pass.elts) != n:
+                return None
+            ids_node_pass.elts = [ids_node_pass.elts[i] for i in pass_idxs]
+            ids_node_fail.elts = [ids_node_fail.elts[i] for i in fail_idxs]
+        elif (isinstance(ids_node_pass, ast.Constant) and ids_node_pass.value is None) or isinstance(
+            ids_node_pass, ast.Lambda
+        ) or (isinstance(ids_node_pass, ast.Name) and ids_node_pass.id in ("str", "repr")):
+            pass
+        else:
+            # Dynamic `ids` (e.g. external list variable or helper call): unsafe to slice blindly
+            return None
 
     cases_node_pass.elts = [cases_node_pass.elts[i] for i in pass_idxs]
     cases_node_fail.elts = [cases_node_fail.elts[i] for i in fail_idxs]
@@ -123,6 +156,7 @@ def _merge_helper_headers(base_header: str, extra_headers: List[str]) -> str:
     blocks: List[str] = [base_header.rstrip()] if base_header.strip() else []
     seen_dumps: Set[str] = set()
     seen_defs: Set[str] = set()
+    seen_vars: Set[str] = set()
     if base_header.strip():
         try:
             bt = ast.parse(base_header)
@@ -130,6 +164,12 @@ def _merge_helper_headers(base_header: str, extra_headers: List[str]) -> str:
                 seen_dumps.add(ast.dump(node))
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                     seen_defs.add(node.name)
+                elif isinstance(node, ast.Assign):
+                    for t in node.targets:
+                        if isinstance(t, ast.Name):
+                            seen_vars.add(t.id)
+                elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                    seen_vars.add(node.target.id)
         except SyntaxError:
             pass
 
@@ -145,6 +185,17 @@ def _merge_helper_headers(base_header: str, extra_headers: List[str]) -> str:
                 if node.name in seen_defs:
                     continue
                 seen_defs.add(node.name)
+                blocks.append(ast.unparse(node))
+            elif isinstance(node, ast.Assign) and all(isinstance(t, ast.Name) for t in node.targets):
+                names = [t.id for t in node.targets if isinstance(t, ast.Name)]
+                if any(nm in seen_vars for nm in names):
+                    continue
+                seen_vars.update(names)
+                blocks.append(ast.unparse(node))
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                if node.target.id in seen_vars:
+                    continue
+                seen_vars.add(node.target.id)
                 blocks.append(ast.unparse(node))
             else:
                 d = ast.dump(node)
@@ -203,6 +254,8 @@ class SpecMutAgentController:
         cov_target: float = 98.0,
         mut_target: float = 95.0,
         enable_rollback_guard: bool = True,
+        enable_oracle_guard: bool = True,
+        enable_passing_audit: bool = False,
     ) -> None:
         self.llm = llm
         self.max_rounds = max_rounds
@@ -210,6 +263,8 @@ class SpecMutAgentController:
         self.cov_target = cov_target
         self.mut_target = mut_target
         self.enable_rollback_guard = enable_rollback_guard
+        self.enable_oracle_guard = enable_oracle_guard
+        self.enable_passing_audit = enable_passing_audit
 
     def _judge_spec_failure(
         self,
@@ -510,7 +565,7 @@ class SpecMutAgentController:
 
             for f in exec_res.failures:
                 base_name = f.test_name.split("[", 1)[0]
-                if f.category == "SPEC_ASSERTION_FAILURE":
+                if f.category == "SPEC_ASSERTION_FAILURE" and self.enable_oracle_guard:
                     if base_name in quarantined:
                         func_map.pop(base_name, None)
                         continue
@@ -611,7 +666,7 @@ class SpecMutAgentController:
             else:
                 surviving_mutants_for_prompt = []
 
-            # Monotonic Passing-Pool Rollback Guard: never let a syntax-broken or regressed round clobber verified progress
+            # Rollback Guard: block metric regressions BEFORE considering best-pool promotion
             rolled_back = False
             rollback_reason = ""
             if self.enable_rollback_guard:
@@ -625,26 +680,17 @@ class SpecMutAgentController:
                     reflexion_notes.append(
                         f"Round {r_idx}: Rolled back syntax-invalid/empty output to best verified passing pool (BranchCov={clean_exec.branch_coverage}%, MutScore={mut_score_this_round}%)."
                     )
-                elif (
-                    clean_exec.syntax_valid
-                    and clean_exec.passed_count > 0
-                    and clean_exec.failed_count == 0
-                    and clean_exec.error_count == 0
-                    and not repairable_failures
-                ):
-                    pool_metric = (clean_exec.branch_coverage, mut_score_this_round or 0.0, clean_exec.passed_count)
-                    if best_clean_exec is None or (
-                        pool_metric[0] >= best_pool_metric[0] - 0.01 and pool_metric[1] >= best_pool_metric[1] - 0.01
-                    ) or (pool_metric[:2] > best_pool_metric[:2]):
-                        best_passing_code = passing_code
-                        best_clean_exec = clean_exec
-                        best_surviving_mutants = surviving_mutants_for_prompt
-                        best_mut_score = mut_score_this_round
-                        best_pool_metric = pool_metric
-                    elif best_clean_exec is not None and (
-                        clean_exec.branch_coverage < best_clean_exec.branch_coverage - 1.0
-                        or (mut_score_this_round or 0.0) < (best_mut_score or 0.0) - 2.0
-                    ):
+                else:
+                    branch_regressed = (
+                        best_clean_exec is not None
+                        and clean_exec.branch_coverage < best_clean_exec.branch_coverage - 1.0
+                    )
+                    mut_regressed = (
+                        best_mut_score is not None
+                        and mut_score_this_round is not None
+                        and mut_score_this_round < best_mut_score - 2.0
+                    )
+                    if best_clean_exec is not None and (branch_regressed or mut_regressed):
                         passing_code = best_passing_code
                         clean_exec = best_clean_exec
                         surviving_mutants_for_prompt = best_surviving_mutants
@@ -654,6 +700,39 @@ class SpecMutAgentController:
                         reflexion_notes.append(
                             f"Round {r_idx}: Rolled back regressed suite to best verified passing pool (BranchCov={clean_exec.branch_coverage}%, MutScore={mut_score_this_round}%)."
                         )
+                    elif (
+                        clean_exec.syntax_valid
+                        and clean_exec.passed_count > 0
+                        and clean_exec.failed_count == 0
+                        and clean_exec.error_count == 0
+                        and not repairable_failures
+                    ):
+                        pool_metric = (clean_exec.branch_coverage, mut_score_this_round or 0.0, clean_exec.passed_count)
+                        if (
+                            best_clean_exec is None
+                            or (pool_metric[:2] > best_pool_metric[:2])
+                            or (
+                                pool_metric[0] >= best_pool_metric[0] - 0.01
+                                and pool_metric[1] >= best_pool_metric[1] - 0.01
+                                and pool_metric[2] >= best_pool_metric[2]
+                            )
+                        ):
+                            best_passing_code = passing_code
+                            best_clean_exec = clean_exec
+                            best_surviving_mutants = surviving_mutants_for_prompt
+                            best_mut_score = mut_score_this_round
+                            best_pool_metric = pool_metric
+
+            # Optional selective whitewash-risk audit on internal-state passing assertions adjacent to quarantined defects
+            if self.enable_passing_audit and quarantined and clean_exec.syntax_valid and clean_exec.passed_count > 0:
+                risks = identify_passing_whitewash_risks(
+                    passing_code, [q.source_code for q in quarantined.values()]
+                )
+                if risks:
+                    reflexion_notes.append(
+                        f"Round {r_idx}: Flagged {len(risks)} high-risk internal-state passing test(s) for spec audit: "
+                        + ", ".join(r["test_name"] for r in risks[:5])
+                    )
 
             trace_notes = f"Quarantined={len(quarantined)}, MutScore={mut_score_this_round}, BranchCov={clean_exec.branch_coverage}%"
             if rolled_back:
@@ -680,6 +759,7 @@ class SpecMutAgentController:
                 clean_exec.branch_coverage >= self.cov_target
                 and (mut_score_this_round or 0.0) >= self.mut_target
                 and not repairable_failures
+                and clean_exec.error_count == 0
             ):
                 termination_reason = "coverage_and_mutation_targets_reached"
                 current_code = passing_code
@@ -702,7 +782,7 @@ class SpecMutAgentController:
                     reflexion_notes.append(
                         f"Round {r_idx}: No gain in branch coverage ({clean_exec.branch_coverage}%) or mutation score ({mut_score_this_round}%). Shift focus to uncovered arcs or surviving mutants."
                     )
-                    if stagnation >= 2 and not repairable_failures:
+                    if stagnation >= 2 and not repairable_failures and clean_exec.error_count == 0:
                         termination_reason = "dual_metric_stagnation"
                         current_code = passing_code
                         break

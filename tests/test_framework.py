@@ -634,3 +634,327 @@ def test_oneshot_mode_saves_round1_snapshot(tmp_path):
     ctrl.run(sut_name="next_date", mode="oneshot_code_spec", output_dir=tmp_path)
     assert (tmp_path / "rounds" / "round_1.py").exists()
 
+
+def test_parametrized_explicit_ids_sync_and_reassemble(tmp_path):
+    """Explicit ids=[...] list must slice alongside argvalues without triggering pytest collection errors."""
+    from agent.controller import SpecMutAgentController, _split_mixed_parametrized_func
+    from agent.tools import run_pytest_coverage
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+
+    func_src = (
+        "@pytest.mark.parametrize(\n"
+        '    "y,m,d,expected",\n'
+        "    [\n"
+        '        (2024, 3, 1, "2024-03-02"),\n'
+        '        (2000, 2, 28, "2000-02-29"),\n'
+        '        (2023, 12, 31, "2024-01-01"),\n'
+        "    ],\n"
+        '    ids=["simple", "leap", "year_end"],\n'
+        ")\n"
+        "def test_dates(y, m, d, expected):\n"
+        "    assert next_date(y, m, d) == expected\n"
+    )
+    split_res = _split_mixed_parametrized_func(func_src, {1}, "test_dates_defect")
+    assert split_res is not None
+    pass_src, fail_src = split_res
+    assert "ids=['simple', 'year_end']" in pass_src or 'ids=["simple", "year_end"]' in pass_src
+    assert "ids=['leap']" in fail_src or 'ids=["leap"]' in fail_src
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+            self.judge_calls = 0
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            if "Oracle Judge" in system_prompt:
+                self.judge_calls += 1
+                return TupleResult(
+                    content='{"verdict":"SUT_DEFECT","spec_clause":"Century leap","reason":"2000 is leap."}',
+                    stats=self.tracker.calls[-1],
+                )
+            return TupleResult(
+                content=f"```python\nimport pytest\nfrom sut.next_date import next_date\n\n{func_src}\n```",
+                stats=self.tracker.calls[-1],
+            )
+
+    res = SpecMutAgentController(llm=_FakeLLM(), max_rounds=1, mutation_budget=5).run(
+        sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path
+    )
+    delivered = (tmp_path / "test_next_date_generated.py").read_text(encoding="utf-8")
+    exec_final = run_pytest_coverage(delivered, "next_date")
+    assert exec_final.collected_count == 3
+    assert exec_final.error_count == 0
+    assert exec_final.passed_count == 2
+    assert exec_final.failed_count == 1
+    assert len(res.quarantined_bugs) == 1
+
+
+def test_parametrized_pytest_param_with_fixture_preserves_marks(tmp_path):
+    """Splitting pytest.param(..., id=...) with fixture dependencies must keep valid collection and outcomes."""
+    from agent.controller import SpecMutAgentController
+    from agent.tools import run_pytest_coverage
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+
+    suite = (
+        "import pytest\n"
+        "from sut.next_date import next_date\n\n"
+        "@pytest.fixture\n"
+        "def feb_day():\n"
+        "    return 28\n\n"
+        "@pytest.mark.parametrize(\n"
+        "    'year,expected',\n"
+        "    [\n"
+        "        pytest.param(2024, '2024-02-29', id='yr2024'),\n"
+        "        pytest.param(2000, '2000-02-29', marks=pytest.mark.smoke, id='yr2000'),\n"
+        "    ],\n"
+        ")\n"
+        "def test_feb(year, expected, feb_day):\n"
+        "    assert next_date(year, 2, feb_day) == expected\n"
+    )
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            if "Oracle Judge" in system_prompt:
+                return TupleResult(
+                    content='{"verdict":"SUT_DEFECT","spec_clause":"Century leap","reason":"2000 is leap."}',
+                    stats=self.tracker.calls[-1],
+                )
+            return TupleResult(content=f"```python\n{suite}```", stats=self.tracker.calls[-1])
+
+    SpecMutAgentController(llm=_FakeLLM(), max_rounds=1, mutation_budget=5).run(
+        sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path
+    )
+    delivered = (tmp_path / "test_next_date_generated.py").read_text(encoding="utf-8")
+    exec_final = run_pytest_coverage(delivered, "next_date")
+    assert exec_final.collected_count == 2
+    assert exec_final.error_count == 0
+    assert exec_final.passed_count == 1
+    assert exec_final.failed_count == 1
+
+
+def test_parametrized_complex_ast_falls_back_safely(tmp_path):
+    """Stacked @pytest.mark.parametrize and dynamic variable ids=MY_IDS must fall back cleanly to whole-function quarantine."""
+    from agent.controller import SpecMutAgentController, _split_mixed_parametrized_func
+    from agent.tools import run_pytest_coverage
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+
+    stacked_src = (
+        "@pytest.mark.parametrize('m', [2])\n"
+        "@pytest.mark.parametrize('y,expected', [(2024, '2024-02-29'), (2000, '2000-02-29')])\n"
+        "def test_stacked(y, expected, m):\n"
+        "    assert next_date(y, m, 28) == expected\n"
+    )
+    dynamic_ids_src = (
+        "@pytest.mark.parametrize('y,expected', [(2024, '2024-02-29'), (2000, '2000-02-29')], ids=MY_IDS)\n"
+        "def test_dyn_ids(y, expected):\n"
+        "    assert next_date(y, 2, 28) == expected\n"
+    )
+    assert _split_mixed_parametrized_func(stacked_src, {1}, "test_stacked_defect") is None
+    assert _split_mixed_parametrized_func(dynamic_ids_src, {1}, "test_dyn_ids_defect") is None
+
+    suite = (
+        "import pytest\n"
+        "from sut.next_date import next_date\n"
+        "MY_IDS = ['ok_2024', 'bug_2000']\n\n"
+        "def test_anchor():\n"
+        "    assert next_date(2024, 3, 1) == '2024-03-02'\n\n"
+        f"{dynamic_ids_src}"
+    )
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            if "Oracle Judge" in system_prompt:
+                return TupleResult(
+                    content='{"verdict":"SUT_DEFECT","spec_clause":"Century leap","reason":"2000 is leap."}',
+                    stats=self.tracker.calls[-1],
+                )
+            return TupleResult(content=f"```python\n{suite}```", stats=self.tracker.calls[-1])
+
+    res = SpecMutAgentController(llm=_FakeLLM(), max_rounds=1, mutation_budget=5).run(
+        sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path
+    )
+    delivered = (tmp_path / "test_next_date_generated.py").read_text(encoding="utf-8")
+    exec_final = run_pytest_coverage(delivered, "next_date")
+    assert exec_final.collected_count == 3
+    assert exec_final.error_count == 0
+    assert exec_final.passed_count == 2
+    assert exec_final.failed_count == 1
+    assert len(res.quarantined_bugs) == 1
+
+
+def test_rollback_blocks_promotion_when_mutation_drops_even_if_branch_rises(tmp_path):
+    """If branch_cov rises slightly while mutation_score drops >2.0 pp, controller must NOT promote and must roll back."""
+    from agent.controller import SpecMutAgentController
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+
+    # Round 1: high mut score on normal+boundary cases (checks return string strictly)
+    r1_code = (
+        "```python\n"
+        "import pytest\n"
+        "from sut.next_date import next_date, is_leap_year, days_in_month\n\n"
+        "def test_strong_r1():\n"
+        "    assert next_date(2024, 3, 1) == '2024-03-02'\n"
+        "    assert next_date(2024, 2, 28) == '2024-02-29'\n"
+        "    assert next_date(2023, 2, 28) == '2023-03-01'\n"
+        "    assert next_date(2023, 12, 31) == '2024-01-01'\n"
+        "    assert next_date(2023, 4, 30) == '2023-05-01'\n"
+        "    assert is_leap_year(2024) is True\n"
+        "    assert is_leap_year(1900) is False\n"
+        "    assert days_in_month(2024, 2) == 29\n"
+        "    assert days_in_month(2023, 2) == 28\n"
+        "    assert days_in_month(2023, 4) == 30\n"
+        "    with pytest.raises(ValueError): next_date(1581, 1, 1)\n"
+        "    with pytest.raises(ValueError): next_date(2023, 13, 1)\n"
+        "    with pytest.raises(ValueError): next_date(2023, 1, 32)\n"
+        "```"
+    )
+    # Round 2: hits an extra branch (1582 skip branch) so branch_cov increases,
+    # BUT drops strict functional assertions so mut_score plunges > 2.0 pp!
+    r2_code = (
+        "```python\n"
+        "from sut.next_date import next_date\n\n"
+        "def test_weak_r2():\n"
+        "    assert isinstance(next_date(1582, 10, 4), str)\n"
+        "    assert isinstance(next_date(2024, 1, 1), str)\n"
+        "    assert isinstance(next_date(2023, 2, 28), str)\n"
+        "```"
+    )
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+            self.calls = 0
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.calls += 1
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            return TupleResult(content=(r1_code if self.calls == 1 else r2_code), stats=self.tracker.calls[-1])
+
+    res = SpecMutAgentController(llm=_FakeLLM(), max_rounds=2, mutation_budget=40).run(
+        sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path
+    )
+    assert res.round_traces[1]["rolled_back"] is True
+    assert "metric_regression" in res.round_traces[1]["notes"]
+    assert "test_strong_r1" in (tmp_path / "test_next_date_generated.py").read_text(encoding="utf-8")
+
+
+def test_stagnation_does_not_terminate_while_repairable_failures_exist(tmp_path):
+    """Controller must NOT terminate for stagnation while repairable TEST_BUG failures remain."""
+    from agent.controller import SpecMutAgentController
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+
+    r1_2 = (
+        "```python\n"
+        "from sut.next_date import next_date\n"
+        "def test_ok():\n"
+        "    assert next_date(2024, 3, 1) == '2024-03-02'\n"
+        "def test_bad():\n"
+        "    assert next_date(2024, 3, 2) == 'WRONG'\n"
+        "```"
+    )
+    r3 = (
+        "```python\n"
+        "from sut.next_date import next_date\n"
+        "def test_ok():\n"
+        "    assert next_date(2024, 3, 1) == '2024-03-02'\n"
+        "def test_fixed():\n"
+        "    assert next_date(2024, 3, 2) == '2024-03-03'\n"
+        "```"
+    )
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+            self.gen = 0
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            if "Oracle Judge" in system_prompt:
+                return TupleResult(
+                    content='{"verdict":"TEST_BUG","spec_clause":"Spec","reason":"Wrong expected date"}',
+                    stats=self.tracker.calls[-1],
+                )
+            self.gen += 1
+            return TupleResult(content=(r3 if self.gen >= 3 else r1_2), stats=self.tracker.calls[-1])
+
+    # stagnation after R2 is 1; R3 repairs the failure -> should run all 3 rounds and finish cleanly
+    res = SpecMutAgentController(llm=_FakeLLM(), max_rounds=3, mutation_budget=5).run(
+        sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path
+    )
+    assert res.rounds_executed == 3
+    assert res.final_execution["failed_count"] == 0
+
+
+def test_mutation_engine_raises_on_empty_filtered_nodeids():
+    """Filtering non-empty allowed_nodeids down to 0 baseline passing tests must raise ValueError instead of silent 0%."""
+    from pathlib import Path
+    import pytest
+    from agent.mutation_engine import ASTMutationEngine
+
+    eng = ASTMutationEngine(max_mutants=10)
+    sut_path = Path(__file__).resolve().parent.parent / "sut" / "next_date.py"
+    code = "from sut.next_date import next_date\ndef test_ok():\n    assert next_date(2024, 3, 1) == '2024-03-02'\n"
+    with pytest.raises(ValueError, match="matched 0"):
+        eng.evaluate(sut_path, code, sut_name="next_date", allowed_nodeids={"test_eval.py::nonexistent_test"})
+
+
+def test_passing_whitewash_risk_screener_captures_history_case_without_ref_access():
+    """Static AST screener flags internal-state attribute checks adjacent to quarantined methods without reading reference fixes."""
+    import json
+    from pathlib import Path
+    from agent.tools import identify_passing_whitewash_risks, split_test_functions
+
+    res_dir = Path(__file__).resolve().parent.parent / "results" / "v2_specmut_code_spec" / "calculator"
+    calc_sum = json.loads((res_dir / "summary.json").read_text(encoding="utf-8"))
+    calc_code = (res_dir / "test_calculator_generated.py").read_text(encoding="utf-8")
+    _, fmap = split_test_functions(calc_code)
+    q_names = {q["test_name"] for q in calc_sum["quarantined_bugs"]}
+    q_sources = [q["source_code"] for q in calc_sum["quarantined_bugs"]]
+    passing_code = "\n\n".join(src for name, src in fmap.items() if name not in q_names)
+    risks = identify_passing_whitewash_risks(passing_code, q_sources)
+    names = {r["test_name"] for r in risks}
+    assert "test_operator_at_start_initializes_history" in names
+    assert len(risks) < len(fmap) - len(q_names)
+
+
+def test_oracle_guard_selective_ablation_preserves_defects_and_repairs_test_bug(tmp_path):
+    """Selective ablation verifies Oracle Guard freezes SUT_DEFECT while routing genuine TEST_BUG to repair."""
+    from experiments.demo_oracle_guard_ablation import ScriptedOracleGuardAblationLLM
+    from agent.controller import SpecMutAgentController
+    from experiments.evaluator import evaluate_test_suite
+
+    res_off = SpecMutAgentController(
+        llm=ScriptedOracleGuardAblationLLM(),
+        max_rounds=2,
+        mutation_budget=20,
+        enable_oracle_guard=False,
+    ).run(sut_name="order_processor", mode="v2_specmut_code_spec", output_dir=tmp_path / "off")
+    ev_off = evaluate_test_suite(tmp_path / "off" / "test_order_processor_generated.py", "order_processor", "off")
+
+    res_on = SpecMutAgentController(
+        llm=ScriptedOracleGuardAblationLLM(),
+        max_rounds=2,
+        mutation_budget=20,
+        enable_oracle_guard=True,
+    ).run(sut_name="order_processor", mode="v2_specmut_code_spec", output_dir=tmp_path / "on")
+    ev_on = evaluate_test_suite(tmp_path / "on" / "test_order_processor_generated.py", "order_processor", "on")
+
+    assert len(res_off.quarantined_bugs) == 0
+    assert ev_off.whitewashed_test_count == 2
+    assert len(ev_off.detected_bug_ids) == 0
+
+    assert len(res_on.quarantined_bugs) == 2
+    assert ev_on.whitewashed_test_count == 0
+    assert ev_on.fp_test_count == 0
+    assert set(ev_on.detected_bug_ids) == {"EC-B1", "EC-B2"}
+
+

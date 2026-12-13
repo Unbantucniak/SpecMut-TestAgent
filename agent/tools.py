@@ -517,3 +517,95 @@ def split_test_functions(test_code: str) -> Tuple[str, Dict[str, str]]:
 def assemble_test_module(header: str, funcs: Dict[str, str]) -> str:
     body = "\n\n".join(code.strip() for code in funcs.values() if code.strip())
     return (header.rstrip() + "\n\n" + body).strip() + "\n"
+
+
+def _extract_attr_assert_names(func_node: ast.FunctionDef | ast.AsyncFunctionDef) -> Tuple[Set[str], bool]:
+    """
+    Collect object attribute names directly asserted on (e.g., `assert obj.attr == ...`)
+    and whether the function asserts on any non-attribute expression / pytest.raises / return call.
+    """
+    asserted_attrs: Set[str] = set()
+    has_non_attr_oracle = False
+    for node in ast.walk(func_node):
+        if isinstance(node, ast.With):
+            for item in node.items:
+                if "raises" in ast.unparse(item.context_expr):
+                    has_non_attr_oracle = True
+        elif isinstance(node, ast.Assert):
+            direct_attrs: Set[str] = set()
+            calls_in_assert = False
+            for sub in ast.walk(node.test):
+                if isinstance(sub, ast.Attribute) and isinstance(sub.value, ast.Name) and sub.value.id != "pytest":
+                    direct_attrs.add(sub.attr)
+                elif isinstance(sub, ast.Call):
+                    func = sub.func
+                    is_pytest_approx = (
+                        isinstance(func, ast.Attribute)
+                        and isinstance(func.value, ast.Name)
+                        and func.value.id == "pytest"
+                        and func.attr == "approx"
+                    )
+                    if not is_pytest_approx:
+                        calls_in_assert = True
+            if direct_attrs and not calls_in_assert:
+                asserted_attrs.update(direct_attrs)
+            else:
+                has_non_attr_oracle = True
+    return asserted_attrs, has_non_attr_oracle
+
+
+def identify_passing_whitewash_risks(passing_code: str, quarantined_sources: List[str]) -> List[Dict]:
+    """
+    Identify high-risk passing tests that assert solely on internal object state attributes
+    after invoking SUT methods exercised by quarantined SUT_DEFECT tests.
+    Never reads reference fixes or bug catalogs; operates purely on static AST structure.
+    """
+    if not passing_code.strip() or not quarantined_sources:
+        return []
+
+    quarantined_methods: Set[str] = set()
+    for q_src in quarantined_sources:
+        try:
+            qt = ast.parse(q_src)
+        except SyntaxError:
+            continue
+        for node in ast.walk(qt):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                if not (isinstance(node.func.value, ast.Name) and node.func.value.id == "pytest"):
+                    quarantined_methods.add(node.func.attr)
+
+    if not quarantined_methods:
+        return []
+
+    try:
+        mod = ast.parse(passing_code)
+    except SyntaxError:
+        return []
+
+    candidates: List[Dict] = []
+    for node in mod.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or not node.name.startswith("test_"):
+            continue
+        called_methods: Set[str] = set()
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Attribute):
+                if not (isinstance(sub.func.value, ast.Name) and sub.func.value.id == "pytest"):
+                    called_methods.add(sub.func.attr)
+        shared_methods = sorted(called_methods & quarantined_methods)
+        if not shared_methods:
+            continue
+        asserted_attrs, has_non_attr_oracle = _extract_attr_assert_names(node)
+        if asserted_attrs and not has_non_attr_oracle:
+            candidates.append(
+                {
+                    "test_name": node.name,
+                    "shared_methods": shared_methods,
+                    "asserted_attrs": sorted(asserted_attrs),
+                    "reason": (
+                        f"Asserts solely on internal state attribute(s) {sorted(asserted_attrs)} "
+                        f"after calling quarantined defect-adjacent method(s) {shared_methods} "
+                        f"without an end-to-end return oracle."
+                    ),
+                }
+            )
+    return candidates

@@ -72,10 +72,21 @@ def main() -> None:
     parser.add_argument("--mode", default="v2_specmut_code_spec", choices=VALID_MODES)
     parser.add_argument("--max-rounds", type=int, default=5)
     parser.add_argument("--replay", action="store_true", help="Replay an already-saved run without calling LLM API")
+    parser.add_argument(
+        "--output-dir",
+        default=None,
+        help="Root output directory (defaults to 'results' for --replay, 'results_live' for live runs)",
+    )
+    parser.add_argument(
+        "--overwrite-results",
+        action="store_true",
+        help="Allow live run to write into archived results/ directory",
+    )
     args = parser.parse_args()
 
     console = Console()
-    out_dir = PROJECT_ROOT / "results" / args.mode / args.sut
+    root_out = PROJECT_ROOT / (args.output_dir or ("results" if args.replay else "results_live"))
+    out_dir = root_out / args.mode / args.sut
 
     if args.replay:
         summary_file = out_dir / "summary.json"
@@ -88,7 +99,13 @@ def main() -> None:
         render_trajectory(console, out_dir / "trajectory.jsonl", summary, eval_rep)
         return
 
-    console.print(Panel(f"Running [bold]{args.mode}[/bold] on [bold]{args.sut}[/bold]", title="SpecMut-TestAgent"))
+    if root_out.resolve() == (PROJECT_ROOT / "results").resolve() and not args.overwrite_results:
+        console.print(
+            "[red]Refusing to overwrite archived results/. Use --output-dir results_live (default) or pass --overwrite-results.[/red]"
+        )
+        sys.exit(2)
+
+    console.print(Panel(f"Running [bold]{args.mode}[/bold] on [bold]{args.sut}[/bold] -> {out_dir}", title="SpecMut-TestAgent"))
     llm = LLMClient(env_path=PROJECT_ROOT / ".env")
     ctrl = SpecMutAgentController(llm=llm, max_rounds=args.max_rounds)
     ctrl.run(sut_name=args.sut, mode=args.mode, output_dir=out_dir)
