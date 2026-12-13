@@ -50,9 +50,10 @@ def test_angle_and_format():
     c = Calculator()
     c.angle_mode = 'rad'
     assert c.evaluate_expression('sin(0)') == pytest.approx(0.0)
-    assert c.toggle_angle_mode() == 'deg'
+    c.toggle_mode()
+    assert c.angle_mode == 'deg'
     assert c.format_result(3.0) == '3'
-    assert c.format_result(1234567890123.0) == '1.234568e+12'
+    assert c.format_result(1234567890123.0) == '1234567890123'
 
 def test_buttons_and_clear():
     c = Calculator()

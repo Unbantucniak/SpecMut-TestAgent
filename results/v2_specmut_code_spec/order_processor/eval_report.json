@@ -2,10 +2,14 @@
   "sut_name": "order_processor",
   "suite_label": "v2_specmut_code_spec",
   "syntax_valid": true,
-  "total_tests": 28,
+  "collected_tests": 32,
+  "total_tests": 32,
   "passed_on_buggy": 23,
   "failed_on_buggy": 5,
   "error_count": 0,
+  "skipped_on_buggy": 4,
+  "xfail_on_buggy": 0,
+  "xpass_on_buggy": 0,
   "executable_rate": 100.0,
   "statement_coverage": 98.0,
   "branch_coverage": 93.33,
@@ -23,6 +27,7 @@
   "fp_test_count": 0,
   "whitewashed_test_count": 0,
   "tn_test_count": 23,
+  "unclassified_test_count": 4,
   "tp_details": [
     {
       "nodeid": "test_eval.py::test_bool_quantity_is_rejected_as_invalid",
@@ -57,6 +62,14 @@
   ],
   "fp_nodes": [],
   "whitewashed_nodes": [],
+  "unclassified_nodes": [
+    "test_eval.py::test_member_discount_applies_just_above_100",
+    "test_eval.py::test_percent_coupon_applies_for_subtotal_just_above_50",
+    "test_eval.py::test_small_positive_total_after_fixed_coupon_not_clamped",
+    "test_eval.py::test_total_after_discount_clamped_to_zero"
+  ],
+  "tn_only_mutation_score": null,
+  "runxfail_summary": null,
   "rounds_executed": 4,
   "termination_reason": "dual_metric_stagnation",
   "total_tokens": 117934,

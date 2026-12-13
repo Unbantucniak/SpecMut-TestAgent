@@ -1,0 +1,26 @@
+[
+  {
+    "mode": "oneshot_code_spec",
+    "default_bugs_detected": 11,
+    "full_assertion_bugs_detected": 11,
+    "whitewashed_tests": 0,
+    "total_tokens": 56898,
+    "total_elapsed_sec": 212.89
+  },
+  {
+    "mode": "v1_cov_code_spec",
+    "default_bugs_detected": 1,
+    "full_assertion_bugs_detected": 3,
+    "whitewashed_tests": 8,
+    "total_tokens": 278741,
+    "total_elapsed_sec": 1021.29
+  },
+  {
+    "mode": "v2_specmut_code_spec",
+    "default_bugs_detected": 11,
+    "full_assertion_bugs_detected": 11,
+    "whitewashed_tests": 1,
+    "total_tokens": 447061,
+    "total_elapsed_sec": 1442.47
+  }
+]

@@ -9,11 +9,13 @@ Closed-loop Testing Agent Controller supporting:
 
 from __future__ import annotations
 
+import ast
+import copy
 import json
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from agent.llm_client import LLMClient
 from agent.mutation_engine import MutationReport
@@ -57,6 +59,100 @@ class QuarantinedBugTest:
     spec_clause: str
     reason: str
     failure_message: str
+    helper_header: str = ""
+
+
+def _split_mixed_parametrized_func(
+    func_src: str, failing_indices: Set[int], defect_func_name: str
+) -> Optional[Tuple[str, str]]:
+    """
+    When a @pytest.mark.parametrize test mixes passing and failing SUT_DEFECT cases,
+    split it into (passing_only_func_src, defect_only_func_src) so passing cases remain active.
+    """
+    if not failing_indices:
+        return None
+    try:
+        mod_pass = ast.parse(func_src)
+        mod_fail = copy.deepcopy(mod_pass)
+    except SyntaxError:
+        return None
+    if len(mod_pass.body) != 1 or not isinstance(mod_pass.body[0], (ast.FunctionDef, ast.AsyncFunctionDef)):
+        return None
+
+    fn_pass = mod_pass.body[0]
+    fn_fail = mod_fail.body[0]
+    param_idx_dec = None
+    cases_node_pass = None
+    cases_node_fail = None
+    for idx, dec in enumerate(fn_pass.decorator_list):
+        if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute) and dec.func.attr == "parametrize":
+            if len(dec.args) >= 2 and isinstance(dec.args[1], (ast.List, ast.Tuple)):
+                param_idx_dec = idx
+                cases_node_pass = dec.args[1]
+                cases_node_fail = fn_fail.decorator_list[idx].args[1]
+                break
+            for kw in dec.keywords:
+                if kw.arg == "argvalues" and isinstance(kw.value, (ast.List, ast.Tuple)):
+                    param_idx_dec = idx
+                    cases_node_pass = kw.value
+                    for kw_f in fn_fail.decorator_list[idx].keywords:
+                        if kw_f.arg == "argvalues":
+                            cases_node_fail = kw_f.value
+                    break
+            if param_idx_dec is not None:
+                break
+
+    if cases_node_pass is None or cases_node_fail is None:
+        return None
+    n = len(cases_node_pass.elts)
+    fail_idxs = sorted(i for i in failing_indices if 0 <= i < n)
+    pass_idxs = [i for i in range(n) if i not in fail_idxs]
+    if not fail_idxs or not pass_idxs:
+        return None
+
+    cases_node_pass.elts = [cases_node_pass.elts[i] for i in pass_idxs]
+    cases_node_fail.elts = [cases_node_fail.elts[i] for i in fail_idxs]
+    fn_fail.name = defect_func_name
+    ast.fix_missing_locations(mod_pass)
+    ast.fix_missing_locations(mod_fail)
+    return ast.unparse(mod_pass), ast.unparse(mod_fail)
+
+
+def _merge_helper_headers(base_header: str, extra_headers: List[str]) -> str:
+    """Merge missing imports, constants, fixtures, or helper definitions from frozen defect rounds into anchor header."""
+    blocks: List[str] = [base_header.rstrip()] if base_header.strip() else []
+    seen_dumps: Set[str] = set()
+    seen_defs: Set[str] = set()
+    if base_header.strip():
+        try:
+            bt = ast.parse(base_header)
+            for node in bt.body:
+                seen_dumps.add(ast.dump(node))
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    seen_defs.add(node.name)
+        except SyntaxError:
+            pass
+
+    for eh in extra_headers:
+        if not eh or not eh.strip():
+            continue
+        try:
+            et = ast.parse(eh)
+        except SyntaxError:
+            continue
+        for node in et.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                if node.name in seen_defs:
+                    continue
+                seen_defs.add(node.name)
+                blocks.append(ast.unparse(node))
+            else:
+                d = ast.dump(node)
+                if d in seen_dumps:
+                    continue
+                seen_dumps.add(d)
+                blocks.append(ast.unparse(node))
+    return ("\n\n".join(b for b in blocks if b.strip()) + "\n\n") if blocks else ""
 
 
 @dataclass
@@ -267,6 +363,7 @@ class SpecMutAgentController:
             trajectory_path.unlink()
 
         if not is_iterative:
+            _save_round_snapshot(1, current_code)
             mut_rep = run_mutation_feedback(current_code, sut_name, max_mutants=self.mutation_budget)
             _log_trace(
                 1,
@@ -299,8 +396,6 @@ class SpecMutAgentController:
             return summary
 
         # Iterative modes (v1 or v2)
-        if not is_iterative:
-            _save_round_snapshot(1, current_code)
         if not is_v2:
             # Round 1 trace for v1
             _save_round_snapshot(1, current_code)
@@ -410,6 +505,9 @@ class SpecMutAgentController:
                     reintroduced.append(qname)
 
             newly_quarantined: List[str] = []
+            passing_base_names: Set[str] = {p.split("[", 1)[0] for p in exec_res.passed_names}
+            mixed_defects: Dict[str, List[Tuple[TestCaseFailure, str, str]]] = {}
+
             for f in exec_res.failures:
                 base_name = f.test_name.split("[", 1)[0]
                 if f.category == "SPEC_ASSERTION_FAILURE":
@@ -421,22 +519,58 @@ class SpecMutAgentController:
                             sut_name, spec_text, base_name, func_map[base_name], f
                         )
                         if verdict == "SUT_DEFECT":
-                            quarantined[base_name] = QuarantinedBugTest(
-                                test_name=base_name,
-                                source_code=func_map[base_name],
-                                spec_clause=clause,
-                                reason=reason,
-                                failure_message=f.message,
-                            )
-                            newly_quarantined.append(base_name)
-                            # Remove from active regression pool so LLM never whitewashes it
-                            func_map.pop(base_name, None)
+                            if "[" in f.test_name and base_name in passing_base_names and f.param_index is not None:
+                                mixed_defects.setdefault(base_name, []).append((f, clause, reason))
+                            else:
+                                quarantined[base_name] = QuarantinedBugTest(
+                                    test_name=base_name,
+                                    source_code=func_map[base_name],
+                                    spec_clause=clause,
+                                    reason=reason,
+                                    failure_message=f.message,
+                                    helper_header=header,
+                                )
+                                newly_quarantined.append(base_name)
+                                # Remove from active regression pool so LLM never whitewashes it
+                                func_map.pop(base_name, None)
                         else:
                             repairable_failures.append(f)
                     else:
                         repairable_failures.append(f)
                 else:
                     repairable_failures.append(f)
+
+            for base_name, items in mixed_defects.items():
+                defect_qname = f"{base_name}_defect"
+                suffix = 2
+                while defect_qname in quarantined or defect_qname in func_map:
+                    defect_qname = f"{base_name}_defect_{suffix}"
+                    suffix += 1
+                fail_indices = {it[0].param_index for it in items if it[0].param_index is not None}
+                split_pair = _split_mixed_parametrized_func(func_map[base_name], fail_indices, defect_qname)
+                if split_pair is not None:
+                    pass_src, fail_src = split_pair
+                    func_map[base_name] = pass_src
+                    quarantined[defect_qname] = QuarantinedBugTest(
+                        test_name=defect_qname,
+                        source_code=fail_src,
+                        spec_clause=items[0][1],
+                        reason=items[0][2],
+                        failure_message=items[0][0].message,
+                        helper_header=header,
+                    )
+                    newly_quarantined.append(defect_qname)
+                else:
+                    quarantined[base_name] = QuarantinedBugTest(
+                        test_name=base_name,
+                        source_code=func_map[base_name],
+                        spec_clause=items[0][1],
+                        reason=items[0][2],
+                        failure_message=items[0][0].message,
+                        helper_header=header,
+                    )
+                    newly_quarantined.append(base_name)
+                    func_map.pop(base_name, None)
 
             if newly_quarantined:
                 reflexion_notes.append(
@@ -491,7 +625,13 @@ class SpecMutAgentController:
                     reflexion_notes.append(
                         f"Round {r_idx}: Rolled back syntax-invalid/empty output to best verified passing pool (BranchCov={clean_exec.branch_coverage}%, MutScore={mut_score_this_round}%)."
                     )
-                elif clean_exec.syntax_valid and clean_exec.passed_count > 0:
+                elif (
+                    clean_exec.syntax_valid
+                    and clean_exec.passed_count > 0
+                    and clean_exec.failed_count == 0
+                    and clean_exec.error_count == 0
+                    and not repairable_failures
+                ):
                     pool_metric = (clean_exec.branch_coverage, mut_score_this_round or 0.0, clean_exec.passed_count)
                     if best_clean_exec is None or (
                         pool_metric[0] >= best_pool_metric[0] - 0.01 and pool_metric[1] >= best_pool_metric[1] - 0.01
@@ -609,6 +749,7 @@ class SpecMutAgentController:
         )
         if quarantined:
             header, final_map = split_test_functions(anchor_code) if (anchor_code and check_syntax(anchor_code)[0]) else (f"{IMPORT_HINT[sut_name]}\nimport pytest\n\n", {})
+            header = _merge_helper_headers(header, [q.helper_header for q in quarantined.values()])
             for qname, qobj in quarantined.items():
                 final_map[qname] = (
                     f"# [Oracle Guard: Confirmed SUT Defect | {qobj.spec_clause}]\n"

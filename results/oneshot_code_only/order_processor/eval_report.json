@@ -2,10 +2,14 @@
   "sut_name": "order_processor",
   "suite_label": "oneshot_code_only",
   "syntax_valid": true,
+  "collected_tests": 46,
   "total_tests": 46,
   "passed_on_buggy": 42,
   "failed_on_buggy": 4,
   "error_count": 0,
+  "skipped_on_buggy": 0,
+  "xfail_on_buggy": 0,
+  "xpass_on_buggy": 0,
   "executable_rate": 100.0,
   "statement_coverage": 98.0,
   "branch_coverage": 93.33,
@@ -23,6 +27,7 @@
   "fp_test_count": 1,
   "whitewashed_test_count": 0,
   "tn_test_count": 42,
+  "unclassified_test_count": 0,
   "tp_details": [
     {
       "nodeid": "test_eval.py::test_all_item_errors_are_collected_including_invalid_item_data",
@@ -47,6 +52,9 @@
     "test_eval.py::test_member_discount_accumulates_with_percent_coupon"
   ],
   "whitewashed_nodes": [],
+  "unclassified_nodes": [],
+  "tn_only_mutation_score": null,
+  "runxfail_summary": null,
   "rounds_executed": 1,
   "termination_reason": "one_shot_complete",
   "total_tokens": 23561,

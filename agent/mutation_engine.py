@@ -45,6 +45,7 @@ class MutationReport:
     mutation_score: float
     baseline_passing_count: int
     baseline_failing_count: int
+    errors: int = 0
     surviving_mutants: List[Dict] = field(default_factory=list)
     killed_ids: List[str] = field(default_factory=list)
     elapsed_seconds: float = 0.0
@@ -298,7 +299,7 @@ class ASTMutationEngine:
 
     @staticmethod
     def _collect_baseline_outcomes(
-        sut_path: Path, test_code: str, work_parent: Path
+        sut_path: Path, test_code: str, work_parent: Path, runxfail: bool = False
     ) -> Tuple[Set[str], Set[str]]:
         """Run pytest on the unmutated SUT and return (passing_nodeids, failing_nodeids)."""
         tmp_dir = Path(tempfile.mkdtemp(prefix="mut_base_", dir=str(work_parent)))
@@ -311,19 +312,24 @@ class ASTMutationEngine:
             test_file.write_text(test_code, encoding="utf-8")
 
             runner = tmp_dir / "_base_runner.py"
+            args_str = "['-q', '--tb=no', '--runxfail', 'test_target.py']" if runxfail else "['-q', '--tb=no', 'test_target.py']"
             runner.write_text(
                 "import json, pytest\n"
                 "class Tracker:\n"
                 "    def __init__(self):\n"
                 "        self.passed, self.failed = [], []\n"
                 "    def pytest_runtest_logreport(self, report):\n"
+                "        wasxfail = getattr(report, 'wasxfail', None) is not None\n"
                 "        if report.when == 'call':\n"
-                "            if report.passed: self.passed.append(report.nodeid)\n"
-                "            elif report.failed: self.failed.append(report.nodeid)\n"
+                "            if not wasxfail:\n"
+                "                if report.passed: self.passed.append(report.nodeid)\n"
+                "                elif report.failed: self.failed.append(report.nodeid)\n"
+                "            elif report.failed:\n"
+                "                self.failed.append(report.nodeid)\n"
                 "        elif report.when in ('setup', 'teardown') and report.failed:\n"
                 "            self.failed.append(report.nodeid)\n"
                 "t = Tracker()\n"
-                "pytest.main(['-q', '--tb=no', 'test_target.py'], plugins=[t])\n"
+                f"pytest.main({args_str}, plugins=[t])\n"
                 "with open('outcomes.json', 'w', encoding='utf-8') as f:\n"
                 "    json.dump({'passed': t.passed, 'failed': t.failed}, f)\n",
                 encoding="utf-8",
@@ -361,6 +367,7 @@ class ASTMutationEngine:
         passing_nodeids: Set[str],
         timeout_sec: float,
         work_parent: Path,
+        runxfail: bool = False,
     ) -> Tuple[str, str]:
         """Returns (mutant_id, status) where status in {'KILLED', 'SURVIVED', 'TIMEOUT', 'ERROR'}."""
         tmp_dir = Path(tempfile.mkdtemp(prefix=f"mut_{mutant.mutant_id}_", dir=str(work_parent)))
@@ -374,6 +381,7 @@ class ASTMutationEngine:
                 json.dumps(sorted(passing_nodeids)), encoding="utf-8"
             )
             runner = tmp_dir / "_mut_runner.py"
+            args_str = "['-q', '--tb=no', '-x', '--runxfail', 'test_target.py']" if runxfail else "['-q', '--tb=no', '-x', 'test_target.py']"
             runner.write_text(
                 "import json, sys, pytest\n"
                 "allowed = set(json.load(open('passing.json', encoding='utf-8')))\n"
@@ -381,7 +389,7 @@ class ASTMutationEngine:
                 "    def pytest_collection_modifyitems(self, items):\n"
                 "        kept = [it for it in items if it.nodeid in allowed]\n"
                 "        items[:] = kept\n"
-                "rc = pytest.main(['-q', '--tb=no', '-x', 'test_target.py'], plugins=[Filter()])\n"
+                f"rc = pytest.main({args_str}, plugins=[Filter()])\n"
                 "sys.exit(rc)\n",
                 encoding="utf-8",
             )
@@ -396,7 +404,11 @@ class ASTMutationEngine:
                 timeout=timeout_sec,
                 check=False,
             )
-            return mutant.mutant_id, ("SURVIVED" if proc.returncode == 0 else "KILLED")
+            if proc.returncode == 0:
+                return mutant.mutant_id, "SURVIVED"
+            if proc.returncode == 1:
+                return mutant.mutant_id, "KILLED"
+            return mutant.mutant_id, "ERROR"
         except subprocess.TimeoutExpired:
             return mutant.mutant_id, "TIMEOUT"
         except Exception:
@@ -410,6 +422,8 @@ class ASTMutationEngine:
         test_code: str,
         sut_name: Optional[str] = None,
         top_k_surviving: int = 12,
+        runxfail: bool = False,
+        allowed_nodeids: Optional[Set[str]] = None,
     ) -> MutationReport:
         t0 = time.perf_counter()
         sut_path = Path(sut_path).resolve()
@@ -419,7 +433,10 @@ class ASTMutationEngine:
 
         work_parent = Path(tempfile.mkdtemp(prefix="specmut_work_"))
         try:
-            passing, failing = self._collect_baseline_outcomes(sut_path, test_code, work_parent)
+            passing, failing = self._collect_baseline_outcomes(sut_path, test_code, work_parent, runxfail=runxfail)
+            if allowed_nodeids is not None:
+                allowed_suffixes = {n.split("::", 1)[-1] for n in allowed_nodeids}
+                passing = {p for p in passing if p.split("::", 1)[-1] in allowed_suffixes}
             if not passing or not mutants:
                 return MutationReport(
                     sut_name=name,
@@ -427,6 +444,7 @@ class ASTMutationEngine:
                     killed=0,
                     survived=len(mutants),
                     timeout=0,
+                    errors=0,
                     mutation_score=0.0,
                     baseline_passing_count=len(passing),
                     baseline_failing_count=len(failing),
@@ -455,6 +473,7 @@ class ASTMutationEngine:
                         passing,
                         self.timeout_sec,
                         work_parent,
+                        runxfail,
                     )
                     for m in mutants
                 ]
@@ -464,6 +483,7 @@ class ASTMutationEngine:
 
             killed_ids = [m.mutant_id for m in mutants if outcomes.get(m.mutant_id) in ("KILLED", "TIMEOUT")]
             timeouts = sum(1 for m in mutants if outcomes.get(m.mutant_id) == "TIMEOUT")
+            errors = sum(1 for m in mutants if outcomes.get(m.mutant_id) == "ERROR")
             surviving = [m for m in mutants if outcomes.get(m.mutant_id) == "SURVIVED"]
             score = round(100.0 * len(killed_ids) / len(mutants), 2) if mutants else 0.0
 
@@ -485,6 +505,7 @@ class ASTMutationEngine:
                 killed=len(killed_ids),
                 survived=len(surviving),
                 timeout=timeouts,
+                errors=errors,
                 mutation_score=score,
                 baseline_passing_count=len(passing),
                 baseline_failing_count=len(failing),

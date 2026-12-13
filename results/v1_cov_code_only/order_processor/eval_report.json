@@ -2,10 +2,14 @@
   "sut_name": "order_processor",
   "suite_label": "v1_cov_code_only",
   "syntax_valid": true,
-  "total_tests": 41,
+  "collected_tests": 43,
+  "total_tests": 43,
   "passed_on_buggy": 41,
   "failed_on_buggy": 0,
   "error_count": 0,
+  "skipped_on_buggy": 2,
+  "xfail_on_buggy": 0,
+  "xpass_on_buggy": 0,
   "executable_rate": 100.0,
   "statement_coverage": 98.0,
   "branch_coverage": 93.33,
@@ -19,6 +23,7 @@
   "fp_test_count": 0,
   "whitewashed_test_count": 4,
   "tn_test_count": 37,
+  "unclassified_test_count": 2,
   "tp_details": [],
   "fp_nodes": [],
   "whitewashed_nodes": [
@@ -27,6 +32,12 @@
     "test_eval.py::test_member_discount_overrides_percent_coupon",
     "test_eval.py::test_percent_coupon_not_applied_to_single_item_even_over_threshold"
   ],
+  "unclassified_nodes": [
+    "test_eval.py::test_coupon_with_unsupported_type_is_ignored",
+    "test_eval.py::test_total_after_discount_is_clamped_to_zero"
+  ],
+  "tn_only_mutation_score": null,
+  "runxfail_summary": null,
   "rounds_executed": 3,
   "termination_reason": "coverage_stagnated",
   "total_tokens": 62813,

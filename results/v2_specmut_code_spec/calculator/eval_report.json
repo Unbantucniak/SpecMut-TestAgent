@@ -2,10 +2,14 @@
   "sut_name": "calculator",
   "suite_label": "v2_specmut_code_spec",
   "syntax_valid": true,
+  "collected_tests": 94,
   "total_tests": 94,
   "passed_on_buggy": 69,
   "failed_on_buggy": 25,
   "error_count": 0,
+  "skipped_on_buggy": 0,
+  "xfail_on_buggy": 0,
+  "xpass_on_buggy": 0,
   "executable_rate": 100.0,
   "statement_coverage": 99.42,
   "branch_coverage": 97.14,
@@ -25,6 +29,7 @@
   "fp_test_count": 0,
   "whitewashed_test_count": 1,
   "tn_test_count": 68,
+  "unclassified_test_count": 0,
   "tp_details": [
     {
       "nodeid": "test_eval.py::test_decimal_point_only_once_per_operand",
@@ -181,6 +186,9 @@
   "whitewashed_nodes": [
     "test_eval.py::test_operator_at_start_initializes_history"
   ],
+  "unclassified_nodes": [],
+  "tn_only_mutation_score": 83.75,
+  "runxfail_summary": null,
   "rounds_executed": 4,
   "termination_reason": "dual_metric_stagnation",
   "total_tokens": 180867,

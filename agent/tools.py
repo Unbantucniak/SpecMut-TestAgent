@@ -41,6 +41,7 @@ class TestCaseFailure:
     exception_type: str
     message: str
     traceback_excerpt: str
+    param_index: Optional[int] = None
 
 
 @dataclass
@@ -49,11 +50,18 @@ class ExecutionResult:
     syntax_valid: bool
     syntax_error: str = ""
     returncode: int = -1
+    collected_count: int = 0
     total_tests: int = 0
     passed_count: int = 0
     failed_count: int = 0
     error_count: int = 0
+    skipped_count: int = 0
+    xfail_count: int = 0
+    xpass_count: int = 0
     passed_names: List[str] = field(default_factory=list)
+    skipped_names: List[str] = field(default_factory=list)
+    xfail_names: List[str] = field(default_factory=list)
+    xpass_names: List[str] = field(default_factory=list)
     failures: List[TestCaseFailure] = field(default_factory=list)
     statement_coverage: float = 0.0
     branch_coverage: float = 0.0
@@ -132,6 +140,7 @@ def run_pytest_coverage(
     sut_name: str,
     sut_dir: Path = SUT_DIR,
     timeout_sec: float = 30.0,
+    runxfail: bool = False,
 ) -> ExecutionResult:
     """
     Execute a pytest test suite against the target SUT in an isolated temporary workspace
@@ -143,6 +152,7 @@ def run_pytest_coverage(
             sut_name=sut_name,
             syntax_valid=False,
             syntax_error=syn_err,
+            error_count=1,
             failures=[
                 TestCaseFailure(
                     nodeid="test_generated.py",
@@ -168,14 +178,28 @@ def run_pytest_coverage(
         test_file.write_text(test_code, encoding="utf-8")
 
         runner = tmp_dir / "_exec_runner.py"
+        pytest_args = "['-q', '--tb=short', '--runxfail', " + f"'test_{sut_name}.py']" if runxfail else f"['-q', '--tb=short', 'test_{sut_name}.py']"
         runner.write_text(
             "import json, sys, pytest\n"
             "import coverage\n"
             "\n"
             "class OutcomeCollector:\n"
             "    def __init__(self):\n"
+            "        self.collected = 0\n"
+            "        self.param_indices = {}\n"
             "        self.passed = []\n"
+            "        self.skipped = []\n"
+            "        self.xfail = []\n"
+            "        self.xpass = []\n"
             "        self.failures = []\n"
+            "    def pytest_collection_modifyitems(self, items):\n"
+            "        self.collected = len(items)\n"
+            "        for it in items:\n"
+            "            cs = getattr(it, 'callspec', None)\n"
+            "            if cs is not None and getattr(cs, 'indices', None):\n"
+            "                vals = list(cs.indices.values())\n"
+            "                if vals and len(set(vals)) == 1:\n"
+            "                    self.param_indices[it.nodeid] = int(vals[0])\n"
             "    def pytest_collectreport(self, report):\n"
             "        if report.failed:\n"
             "            self.failures.append({\n"
@@ -184,11 +208,32 @@ def run_pytest_coverage(
             "                'phase': 'collection',\n"
             "                'exc_type': 'CollectionError',\n"
             "                'message': str(report.longrepr)[:400],\n"
-            "                'traceback': str(report.longrepr)[-1200:]\n"
+            "                'traceback': str(report.longrepr)[-1200:],\n"
+            "                'param_index': None,\n"
             "            })\n"
             "    def pytest_runtest_logreport(self, report):\n"
+            "        wasxfail = getattr(report, 'wasxfail', None) is not None\n"
             "        if report.when == 'call':\n"
-            "            if report.passed:\n"
+            "            if wasxfail:\n"
+            "                if report.skipped:\n"
+            "                    self.xfail.append(report.nodeid)\n"
+            "                elif report.passed:\n"
+            "                    self.xpass.append(report.nodeid)\n"
+            "                elif report.failed:\n"
+            "                    self.xpass.append(report.nodeid)\n"
+            "                    lr = str(report.longrepr)\n"
+            "                    self.failures.append({\n"
+            "                        'nodeid': report.nodeid,\n"
+            "                        'test_name': report.nodeid.split('::')[-1],\n"
+            "                        'phase': 'call',\n"
+            "                        'exc_type': 'XPassStrict',\n"
+            "                        'message': lr.splitlines()[-1][:400] if lr else 'XPASS(strict)',\n"
+            "                        'traceback': lr[-1200:],\n"
+            "                        'param_index': self.param_indices.get(report.nodeid),\n"
+            "                    })\n"
+            "            elif report.skipped:\n"
+            "                self.skipped.append(report.nodeid)\n"
+            "            elif report.passed:\n"
             "                self.passed.append(report.nodeid)\n"
             "            elif report.failed:\n"
             "                exc_type = ''\n"
@@ -210,8 +255,14 @@ def run_pytest_coverage(
             "                    'phase': 'call',\n"
             "                    'exc_type': exc_type,\n"
             "                    'message': msg[:400] if msg else lr.splitlines()[-1][:400],\n"
-            "                    'traceback': lr[-1200:]\n"
+            "                    'traceback': lr[-1200:],\n"
+            "                    'param_index': self.param_indices.get(report.nodeid),\n"
             "                })\n"
+            "        elif report.when == 'setup' and report.skipped:\n"
+            "            if wasxfail:\n"
+            "                self.xfail.append(report.nodeid)\n"
+            "            else:\n"
+            "                self.skipped.append(report.nodeid)\n"
             "        elif report.when in ('setup', 'teardown') and report.failed:\n"
             "            lr = str(report.longrepr)\n"
             "            self.failures.append({\n"
@@ -220,18 +271,19 @@ def run_pytest_coverage(
             "                'phase': report.when,\n"
             "                'exc_type': 'FixtureOrSetupError',\n"
             "                'message': lr.splitlines()[-1][:400] if lr else 'Setup error',\n"
-            "                'traceback': lr[-1200:]\n"
+            "                'traceback': lr[-1200:],\n"
+            "                'param_index': self.param_indices.get(report.nodeid),\n"
             "            })\n"
             "\n"
             f"cov = coverage.Coverage(branch=True, source=['sut'])\n"
             "cov.start()\n"
             "collector = OutcomeCollector()\n"
-            f"rc = pytest.main(['-q', '--tb=short', 'test_{sut_name}.py'], plugins=[collector])\n"
+            f"rc = pytest.main({pytest_args}, plugins=[collector])\n"
             "cov.stop()\n"
             "cov.save()\n"
             "cov.json_report(outfile='cov.json')\n"
             "with open('results.json', 'w', encoding='utf-8') as f:\n"
-            "    json.dump({'rc': rc, 'passed': collector.passed, 'failures': collector.failures}, f)\n",
+            "    json.dump({'rc': rc, 'collected': collector.collected, 'passed': collector.passed, 'skipped': collector.skipped, 'xfail': collector.xfail, 'xpass': collector.xpass, 'failures': collector.failures}, f)\n",
             encoding="utf-8",
         )
 
@@ -273,6 +325,10 @@ def run_pytest_coverage(
 
         data = json.loads(res_file.read_text(encoding="utf-8"))
         passed = list(dict.fromkeys(data.get("passed", [])))
+        skipped = list(dict.fromkeys(data.get("skipped", [])))
+        xfail = list(dict.fromkeys(data.get("xfail", [])))
+        xpass = list(dict.fromkeys(data.get("xpass", [])))
+        collected_count = int(data.get("collected", 0))
         failures: List[TestCaseFailure] = []
         failed_call_count = 0
         error_count = 0
@@ -293,6 +349,7 @@ def run_pytest_coverage(
                     exception_type=item["exc_type"],
                     message=item["message"],
                     traceback_excerpt=item["traceback"],
+                    param_index=item.get("param_index"),
                 )
             )
 
@@ -323,16 +380,24 @@ def run_pytest_coverage(
                 missing_lines = target_entry.get("missing_lines", [])
                 missing_branches = target_entry.get("missing_branches", [])
 
-        total_tests = len(passed) + failed_call_count
+        observed_total = len(passed) + failed_call_count + len(skipped) + len(xfail) + len(xpass)
+        total_tests = max(collected_count, observed_total) if collected_count > 0 else observed_total
         return ExecutionResult(
             sut_name=sut_name,
             syntax_valid=True,
             returncode=int(data.get("rc", proc.returncode)),
+            collected_count=collected_count,
             total_tests=total_tests,
             passed_count=len(passed),
             failed_count=failed_call_count,
             error_count=error_count,
+            skipped_count=len(skipped),
+            xfail_count=len(xfail),
+            xpass_count=len(xpass),
             passed_names=[p.split("::")[-1] for p in passed],
+            skipped_names=[s.split("::")[-1] for s in skipped],
+            xfail_names=[x.split("::")[-1] for x in xfail],
+            xpass_names=[x.split("::")[-1] for x in xpass],
             failures=failures,
             statement_coverage=stmt_cov,
             branch_coverage=branch_cov,

@@ -40,10 +40,12 @@ def main() -> None:
     parser.add_argument("--max-rounds", type=int, default=5)
     parser.add_argument("--mutation-budget", type=int, default=80)
     parser.add_argument("--resume", action="store_true", help="Skip mode/SUT pairs that already have summary.json")
+    parser.add_argument("--output-dir", default="results_live", help="Output directory for new runs (keeps archived results/ untouched by default)")
+    parser.add_argument("--overwrite-results", action="store_true", help="Write directly into results/ instead of --output-dir")
     args = parser.parse_args()
 
     console = Console()
-    results_dir = PROJECT_ROOT / "results"
+    results_dir = (PROJECT_ROOT / "results") if args.overwrite_results else (PROJECT_ROOT / args.output_dir)
     results_dir.mkdir(parents=True, exist_ok=True)
 
     all_rows: List[dict] = []

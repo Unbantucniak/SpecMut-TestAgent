@@ -394,3 +394,243 @@ def test_rollback_guard_before_after_same_input_comparison(tmp_path):
     assert res_with_guard.final_mutation_score > 0.0
     assert len(res_with_guard.quarantined_bugs) == 2
 
+
+def test_xfail_and_skip_counts_in_tools_and_evaluator(tmp_path):
+    """Verify xfail/skip/xpass/collected counts are tracked distinctly and runxfail exposes full assertions."""
+    from agent.tools import run_pytest_coverage
+    from experiments.evaluator import evaluate_test_suite
+
+    code = (
+        "import pytest\n"
+        "from sut.next_date import next_date\n\n"
+        "def test_pass():\n"
+        "    assert next_date(2024, 3, 1) == '2024-03-02'\n\n"
+        "@pytest.mark.skip(reason='skip demo')\n"
+        "def test_skipped():\n"
+        "    assert False\n\n"
+        "@pytest.mark.xfail(reason='known ND-B2')\n"
+        "def test_xfail_bug():\n"
+        "    assert next_date(2000, 2, 28) == '2000-02-29'\n"
+    )
+    res_def = run_pytest_coverage(code, "next_date", runxfail=False)
+    assert res_def.collected_count == 3
+    assert res_def.passed_count == 1
+    assert res_def.skipped_count == 1
+    assert res_def.xfail_count == 1
+    assert res_def.failed_count == 0
+
+    res_rx = run_pytest_coverage(code, "next_date", runxfail=True)
+    assert res_rx.collected_count == 3
+    assert res_rx.passed_count == 1
+    assert res_rx.skipped_count == 1
+    assert res_rx.xfail_count == 0
+    assert res_rx.failed_count == 1
+
+    tf = tmp_path / "test_xfail_eval.py"
+    tf.write_text(code, encoding="utf-8")
+    rep = evaluate_test_suite(tf, "next_date", "xfail_demo", mutation_budget=15)
+    assert rep.detected_bug_ids == []
+    assert rep.xfail_on_buggy == 1
+    assert rep.skipped_on_buggy == 1
+    assert rep.unclassified_test_count == 2
+    assert rep.runxfail_summary is not None
+    assert rep.runxfail_summary["detected_bug_ids"] == ["ND-B2"]
+
+
+def test_quarantined_test_preserves_required_helper_when_later_round_drops_it(tmp_path):
+    """If Round 1 defect test uses a helper dropped by Round 2, final merge restores the helper so defect test stays executable."""
+    from agent.controller import SpecMutAgentController
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+    from agent.tools import run_pytest_coverage
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+            self.step = 0
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.step += 1
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            if "Oracle Judge" in system_prompt:
+                return TupleResult(
+                    content='{"verdict":"SUT_DEFECT","spec_clause":"Century leap","reason":"2000 is leap"}',
+                    stats=self.tracker.calls[-1],
+                )
+            if self.step == 1:
+                code = (
+                    "```python\n"
+                    "from sut.next_date import next_date\n\n"
+                    "def _expected_leap():\n"
+                    "    return '2000-02-29'\n\n"
+                    "def test_bug_with_helper():\n"
+                    "    assert next_date(2000, 2, 28) == _expected_leap()\n"
+                    "```"
+                )
+            else:
+                # Round 2 omits _expected_leap!
+                code = (
+                    "```python\n"
+                    "from sut.next_date import next_date\n\n"
+                    "def test_regular():\n"
+                    "    assert next_date(2024, 3, 1) == '2024-03-02'\n"
+                    "```"
+                )
+            return TupleResult(content=code, stats=self.tracker.calls[-1])
+
+    ctrl = SpecMutAgentController(llm=_FakeLLM(), max_rounds=2, mutation_budget=10)
+    ctrl.run(sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path)
+    final_code = (tmp_path / "test_next_date_generated.py").read_text(encoding="utf-8")
+    assert "def _expected_leap():" in final_code
+    exec_res = run_pytest_coverage(final_code, "next_date")
+    assert exec_res.passed_count == 1
+    assert exec_res.failed_count == 1
+    assert exec_res.failures[0].exception_type == "AssertionError"
+
+
+def test_parametrized_mixed_pass_fail_splits_without_freezing_passing_cases(tmp_path):
+    """A mixed @pytest.mark.parametrize function freezes only the failing defect case while keeping passing cases active."""
+    from agent.controller import SpecMutAgentController
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+            self.judge_calls = 0
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            if "Oracle Judge" in system_prompt:
+                self.judge_calls += 1
+                return TupleResult(
+                    content='{"verdict":"SUT_DEFECT","spec_clause":"Century leap","reason":"2000 is leap"}',
+                    stats=self.tracker.calls[-1],
+                )
+            code = (
+                "```python\n"
+                "import pytest\n"
+                "from sut.next_date import next_date\n\n"
+                "@pytest.mark.parametrize('y,m,d,expected', [\n"
+                "    (2024, 3, 1, '2024-03-02'),\n"
+                "    (2000, 2, 28, '2000-02-29'),\n"
+                "    (2023, 12, 31, '2024-01-01'),\n"
+                "])\n"
+                "def test_dates(y, m, d, expected):\n"
+                "    assert next_date(y, m, d) == expected\n"
+                "```"
+            )
+            return TupleResult(content=code, stats=self.tracker.calls[-1])
+
+    ctrl = SpecMutAgentController(llm=_FakeLLM(), max_rounds=1, mutation_budget=10)
+    res = ctrl.run(sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path)
+    # Active clean regression pool after Round 1 triage retains the 2 passing parametrized cases
+    assert res.round_traces[0]["passed_count"] == 2
+    assert res.round_traces[0]["failed_count"] == 0
+    assert len(res.quarantined_bugs) == 1
+    assert res.quarantined_bugs[0]["test_name"] == "test_dates_defect"
+    assert res.final_execution["passed_count"] == 2
+    assert res.final_execution["failed_count"] == 1
+
+
+def test_best_passing_pool_excludes_repairable_failures(tmp_path):
+    """Best passing pool must never be locked onto a suite that still has repairable TEST_BUG failures."""
+    from agent.controller import SpecMutAgentController
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+            self.step = 0
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.step += 1
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            if "Oracle Judge" in system_prompt:
+                return TupleResult(
+                    content='{"verdict":"TEST_BUG","spec_clause":"Regular day","reason":"Wrong test expectation"}',
+                    stats=self.tracker.calls[-1],
+                )
+            if self.step <= 2:
+                # Round 1: 1 passing test + 1 TEST_BUG failure (self.step=1 gen, self.step=2 judge)
+                code = (
+                    "```python\n"
+                    "from sut.next_date import next_date\n\n"
+                    "def test_ok():\n"
+                    "    assert next_date(2024, 3, 1) == '2024-03-02'\n\n"
+                    "def test_bad_expectation():\n"
+                    "    assert next_date(2024, 3, 2) == '2024-03-99'\n"
+                    "```"
+                )
+                return TupleResult(content=code, stats=self.tracker.calls[-1])
+            # Round 2 fixes the TEST_BUG cleanly
+            code = (
+                "```python\n"
+                "from sut.next_date import next_date\n\n"
+                "def test_ok():\n"
+                "    assert next_date(2024, 3, 1) == '2024-03-02'\n\n"
+                "def test_fixed_expectation():\n"
+                "    assert next_date(2024, 3, 2) == '2024-03-03'\n"
+                "```"
+            )
+            return TupleResult(content=code, stats=self.tracker.calls[-1])
+
+    ctrl = SpecMutAgentController(llm=_FakeLLM(), max_rounds=2, mutation_budget=10)
+    res = ctrl.run(sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path)
+    assert res.final_execution["passed_count"] == 2
+    assert res.final_execution["failed_count"] == 0
+    assert "test_bad_expectation" not in (tmp_path / "test_next_date_generated.py").read_text(encoding="utf-8")
+
+
+def test_consecutive_syntax_errors_roll_back_cleanly(tmp_path):
+    """Consecutive syntax-broken rounds must roll back repeatedly to Round 1 best_passing_code without clobbering."""
+    from agent.controller import SpecMutAgentController
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+            self.step = 0
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.step += 1
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            if self.step == 1:
+                code = (
+                    "```python\n"
+                    "from sut.next_date import next_date\n\n"
+                    "def test_ok():\n"
+                    "    assert next_date(2024, 3, 1) == '2024-03-02'\n"
+                    "```"
+                )
+            else:
+                code = "```python\ndef test_broken(:\n```"
+            return TupleResult(content=code, stats=self.tracker.calls[-1])
+
+    ctrl = SpecMutAgentController(llm=_FakeLLM(), max_rounds=3, mutation_budget=10)
+    res = ctrl.run(sut_name="next_date", mode="v2_specmut_code_spec", output_dir=tmp_path)
+    assert res.round_traces[0]["rolled_back"] is False
+    assert res.round_traces[1]["rolled_back"] is True
+    assert res.round_traces[2]["rolled_back"] is True
+    assert res.final_execution["passed_count"] == 1
+    assert res.final_execution["syntax_valid"] is True
+
+
+def test_oneshot_mode_saves_round1_snapshot(tmp_path):
+    """Single-shot modes must also archive rounds/round_1.py for consistent auditability."""
+    from agent.controller import SpecMutAgentController
+    from agent.llm_client import LLMCallStats, TokenBudgetTracker, TupleResult
+
+    class _FakeLLM:
+        def __init__(self):
+            self.tracker = TokenBudgetTracker()
+
+        def chat(self, system_prompt, user_prompt, temperature=None, max_retries=3):
+            self.tracker.calls.append(LLMCallStats(prompt_tokens=10, completion_tokens=10, total_tokens=20))
+            return TupleResult(
+                content="```python\nfrom sut.next_date import next_date\ndef test_ok():\n    assert next_date(2024,3,1)=='2024-03-02'\n```",
+                stats=self.tracker.calls[-1],
+            )
+
+    ctrl = SpecMutAgentController(llm=_FakeLLM(), max_rounds=5, mutation_budget=5)
+    ctrl.run(sut_name="next_date", mode="oneshot_code_spec", output_dir=tmp_path)
+    assert (tmp_path / "rounds" / "round_1.py").exists()
+

@@ -2,10 +2,14 @@
   "sut_name": "next_date",
   "suite_label": "oneshot_code_only",
   "syntax_valid": true,
+  "collected_tests": 56,
   "total_tests": 56,
   "passed_on_buggy": 42,
   "failed_on_buggy": 14,
   "error_count": 0,
+  "skipped_on_buggy": 0,
+  "xfail_on_buggy": 0,
+  "xpass_on_buggy": 0,
   "executable_rate": 100.0,
   "statement_coverage": 100.0,
   "branch_coverage": 100.0,
@@ -22,6 +26,7 @@
   "fp_test_count": 0,
   "whitewashed_test_count": 1,
   "tn_test_count": 41,
+  "unclassified_test_count": 0,
   "tp_details": [
     {
       "nodeid": "test_eval.py::test_days_in_month_february_1600_has_29_days",
@@ -112,6 +117,9 @@
   "whitewashed_nodes": [
     "test_eval.py::test_next_date_last_supported_input_date"
   ],
+  "unclassified_nodes": [],
+  "tn_only_mutation_score": null,
+  "runxfail_summary": null,
   "rounds_executed": 1,
   "termination_reason": "one_shot_complete",
   "total_tokens": 16306,

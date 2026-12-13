@@ -1,0 +1,42 @@
+[
+  {
+    "sut_name": "calculator",
+    "suite_label": "oneshot_code_only",
+    "original_mutation_score": 82.5,
+    "tn_only_mutation_score": 78.75,
+    "whitewashed_test_count": 1,
+    "delta_pp": -3.75
+  },
+  {
+    "sut_name": "calculator",
+    "suite_label": "oneshot_code_spec",
+    "original_mutation_score": 75.0,
+    "tn_only_mutation_score": 75.0,
+    "whitewashed_test_count": 0,
+    "delta_pp": 0.0
+  },
+  {
+    "sut_name": "calculator",
+    "suite_label": "v1_cov_code_only",
+    "original_mutation_score": 86.25,
+    "tn_only_mutation_score": 82.5,
+    "whitewashed_test_count": 1,
+    "delta_pp": -3.75
+  },
+  {
+    "sut_name": "calculator",
+    "suite_label": "v1_cov_code_spec",
+    "original_mutation_score": 87.5,
+    "tn_only_mutation_score": 83.75,
+    "whitewashed_test_count": 1,
+    "delta_pp": -3.75
+  },
+  {
+    "sut_name": "calculator",
+    "suite_label": "v2_specmut_code_spec",
+    "original_mutation_score": 87.5,
+    "tn_only_mutation_score": 83.75,
+    "whitewashed_test_count": 1,
+    "delta_pp": -3.75
+  }
+]
